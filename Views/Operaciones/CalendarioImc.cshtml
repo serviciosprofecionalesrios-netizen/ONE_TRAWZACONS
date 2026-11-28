@@ -8,7 +8,7 @@
 }
 <div class="container-fluid py-4">
     <h1>Calendario de IMC</h1>
-    <p>Próxima inspección = día de Presentada + 45 días hábiles (lunes a viernes), contados desde el día siguiente. No se excluyen feriados. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
+    <p>Próxima inspección = día de Presentada + 45 días calendario, incluidos sábados, domingos y feriados. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
     @if (TempData["ImcImportError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
     @if (TempData["ImcImportOk"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
     @if (ViewBag.CanManage)
@@ -22,12 +22,12 @@
         </form>
     }
     <h2>Alertas de inspección (@alerts.Length)</h2>
-    <p>Desde cinco días hábiles antes de la fecha programada y hasta registrar una nueva inspección. Incluye vencidas de cualquier mes.</p>
+    <p>Desde cinco días calendario antes de la fecha programada y hasta registrar una nueva inspección. Incluye vencidas de cualquier mes.</p>
     @if (alerts.Length == 0) { <div class="alert alert-success">Sin inspecciones próximas a vencer ni vencidas.</div> }
     else
     {
         <div class="alert alert-warning" role="alert">Hay @alerts.Length equipos que deben programar o realizar su inspección.</div>
-        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días hábiles restantes</th><th>Estado</th></tr></thead><tbody>
+        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días calendario restantes</th><th>Estado</th></tr></thead><tbody>
         @foreach (var row in alerts) { <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@row.Due.ToString("dd/MM/yyyy")</td><td>@row.Days</td><td><span class="badge @(row.IsOverdue ? "bg-danger" : "bg-warning text-dark")">@row.Status</span></td></tr> }
         </tbody></table></div>
     }
@@ -43,7 +43,7 @@
         var equipment = scheduled.Where(x => x.Color == group.Color).ToArray();
         <section class="card mb-4 border-@group.Css" aria-labelledby="imc-@group.Color">
             <div class="card-header bg-@group.Css @(group.Css == "warning" ? "text-dark" : "text-white")"><h3 class="h5 mb-0" id="imc-@group.Color">@group.Label (@equipment.Length)</h3></div>
-            <div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Fecha en que debe pasar</th><th>Días hábiles restantes</th><th>Estado del plazo</th></tr></thead><tbody>
+            <div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Fecha en que debe pasar</th><th>Días calendario restantes</th><th>Estado del plazo</th></tr></thead><tbody>
             @foreach (var row in equipment)
             {
                 <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td><strong>@row.Due.ToString("dd/MM/yyyy")</strong></td><td>@row.Days</td><td>@row.Status</td></tr>

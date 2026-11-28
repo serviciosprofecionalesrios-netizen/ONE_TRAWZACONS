@@ -20,15 +20,16 @@ Check(rows.Count > 0, "Attached workbook accepted by real importer");
 OperationalImcInspection Row(DateTime date) => new(){ UnitCode="TEST-IMC", UnitKey="TESTIMC", PresentedAt=date, Month=date.ToString("yyyy-MM"), Color="Verde" };
 var initial = Row(new DateTime(2026,1,1,23,59,0));
 ImcScheduleRow At(DateTime today) => ImcSchedule.Build(new[]{initial},today).Single(x=>x.Unit=="TEST-IMC");
-Check(At(new(2026,2,26)).Due == new DateTime(2026,3,5), "45 weekdays ignore submission hour and weekends");
-Check(!At(new(2026,2,25)).Alert && At(new(2026,2,26)).Alert, "Alert starts exactly five days before");
-Check(At(new(2026,3,5)).Status == "Inspección hoy" && At(new(2026,3,6)).Status == "Vencida", "Due and overdue boundaries");
+Check(At(new(2026,2,9)).Due == new DateTime(2026,2,15), "45 calendar days include weekends and ignore submission hour");
+Check(!At(new(2026,2,9)).Alert && At(new(2026,2,10)).Alert, "Alert starts exactly five days before");
+Check(At(new(2026,2,15)).Status == "Inspección hoy" && At(new(2026,2,16)).Status == "Vencida", "Due and overdue boundaries");
 var updated = ImcSchedule.Build(new[]{initial, Row(new DateTime(2026,2,14)),initial},new(2026,2,15)).Single(x=>x.Unit=="TEST-IMC");
-Check(updated.Due == new DateTime(2026,4,17) && !updated.Alert,"Latest inspection resets deadline without duplicate equipment");
-Check(ImcSchedule.AddWeekdays(new DateTime(2026,11,27),1)==new DateTime(2026,11,30), "Friday skips Saturday and Sunday");
-Check(ImcSchedule.AddWeekdays(new DateTime(2024,2,28),2)==new DateTime(2024,3,1), "Leap day counted on weekdays");
-Check(ImcSchedule.WeekdaysBetween(new DateTime(2026,11,27),new DateTime(2026,11,30))==1, "Remaining days exclude weekend");
-Check(At(new(2026,3,7)).IsOverdue, "Overdue stays expired during weekend");
+Check(updated.Due == new DateTime(2026,3,31) && !updated.Alert,"Latest inspection resets deadline without duplicate equipment");
+Check(At(new(2026,2,13)).Days==2 && At(new(2026,2,14)).Days==1, "Saturday and Sunday count in remaining days");
+Check(At(new(2026,2,15)).Due.DayOfWeek==DayOfWeek.Sunday, "Sunday deadline stays on Sunday");
+Check(At(new(2026,2,21)).IsOverdue, "Overdue stays expired during weekend");
+var saturday = Row(new DateTime(2026,1,6));
+Check(ImcSchedule.Build(new[]{saturday},new(2026,2,20)).Single(x=>x.Unit=="TEST-IMC").Due==new DateTime(2026,2,20), "45 days remain calendar days across weeks");
 foreach(var color in new[]{"Verde","Amarillo","Rojo"})
 {
     var latest = Row(new DateTime(2026,11,27)); latest.Color=color;
@@ -61,7 +62,7 @@ await Import(monthly.GetAsByteArray());
 using var reopened = new ApplicationDbContext(options);
 Check(reopened.OperationalImcInspections.Count()==count+1 && originalKeys.All(key=>reopened.OperationalImcInspections.Any(x=>x.Month==key.Month && x.UnitKey==key.UnitKey && x.PresentedAt==key.PresentedAt && x.Color==key.Color)), "Monthly upload persists and retains January history across contexts");
 var calendar = (ViewResult)controller.CalendarioImc("2027-01");
-Check(((IReadOnlyList<ImcScheduleRow>)calendar.Model!).Single(x=>x.Unit=="TEST-IMC").Due == new DateTime(2027,2,2),"Calendar controller reads persisted inspections");
+Check(((IReadOnlyList<ImcScheduleRow>)calendar.Model!).Single(x=>x.Unit=="TEST-IMC").Due == new DateTime(2027,1,15),"Calendar controller reads persisted inspections");
 var builder=Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder(new Microsoft.AspNetCore.Builder.WebApplicationOptions {ApplicationName=typeof(OperacionesController).Assembly.FullName});
 builder.Services.AddControllersWithViews().AddApplicationPart(typeof(OperacionesController).Assembly);
 builder.Services.AddSingleton<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
@@ -75,7 +76,7 @@ async Task<string> Render(bool all, string month)
     var action=new ActionContext(renderHttp,routes,new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor());
     var view=razor.GetView(null,"/Views/Operaciones/CalendarioImc.cshtml",false);
     Check(view.Success,"Calendar Razor view resolves");
-    var data=new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary<IReadOnlyList<ImcScheduleRow>>(new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(),new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary()) {Model=new[]{new ImcScheduleRow("GREEN-TEST",new(2026,12,1),new(2027,2,2),45,"Verde",false),new ImcScheduleRow("YELLOW-TEST",new(2026,11,1),new(2027,1,1),20,"Amarillo",false),new ImcScheduleRow("RED-TEST",new(2026,10,1),new(2026,12,3),4,"Rojo",false)}};
+    var data=new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary<IReadOnlyList<ImcScheduleRow>>(new Microsoft.AspNetCore.Mvc.ModelBinding.EmptyModelMetadataProvider(),new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary()) {Model=new[]{new ImcScheduleRow("GREEN-TEST",new(2026,12,1),new(2027,1,15),45,"Verde",false),new ImcScheduleRow("YELLOW-TEST",new(2026,11,1),new(2026,12,16),20,"Amarillo",false),new ImcScheduleRow("RED-TEST",new(2026,10,1),new(2026,12,3),4,"Rojo",false)}};
     data["Month"]=month;data["All"]=all;data["Today"]=new DateTime(2026,11,28);data["CanManage"]=false;
     using var writer=new StringWriter();
     await view.View!.RenderAsync(new Microsoft.AspNetCore.Mvc.Rendering.ViewContext(action,view.View,data,new TempDataDictionary(renderHttp,new MemoryTempData()),writer,new Microsoft.AspNetCore.Mvc.ViewFeatures.HtmlHelperOptions()));
@@ -83,8 +84,8 @@ async Task<string> Render(bool all, string month)
 }
 var allHtml=await Render(true,"2026-11");
 Check(allHtml.Contains("Verdes (1)") && allHtml.Contains("Amarillas (1)") && allHtml.Contains("Rojas (1)"),"Separate green, yellow and red tables include all equipment");
-Check(allHtml.Contains("02/02/2027") && allHtml.Contains("Fecha en que debe pasar") && allHtml.Contains("Días hábiles restantes"),"Tables show actual due date and weekday balance");
-var monthHtml=await Render(false,"2027-02");
+Check(allHtml.Contains("15/01/2027") && allHtml.Contains("Fecha en que debe pasar") && allHtml.Contains("Días calendario restantes"),"Tables show actual due date and calendar day balance");
+var monthHtml=await Render(false,"2027-01");
 Check(monthHtml.Contains("GREEN-TEST") && !monthHtml.Contains("YELLOW-TEST") && monthHtml.Contains("Rojas (0)"),"Month filter applies to color tables without hiding global alerts");
 sealed class MemoryTempData : ITempDataProvider
 {
