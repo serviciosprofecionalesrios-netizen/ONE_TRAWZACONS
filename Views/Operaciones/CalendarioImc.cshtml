@@ -3,11 +3,12 @@
     ViewData["Title"] = "Calendario de IMC";
     string month = ViewBag.Month;
     var alerts = Model.Where(x => x.Alert).ToArray();
-    var scheduled = Model.Where(x => x.Due.ToString("yyyy-MM") == month).ToArray();
+    bool all = ViewBag.All;
+    var scheduled = Model.Where(x => all || x.Due.ToString("yyyy-MM") == month).ToArray();
 }
 <div class="container-fluid py-4">
     <h1>Calendario de IMC</h1>
-    <p>Próxima inspección = día de Presentada + 45 días calendario. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
+    <p>Próxima inspección = día de Presentada + 45 días hábiles (lunes a viernes), contados desde el día siguiente. No se excluyen feriados. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
     @if (TempData["ImcImportError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
     @if (TempData["ImcImportOk"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
     @if (ViewBag.CanManage)
@@ -21,19 +22,34 @@
         </form>
     }
     <h2>Alertas de inspección (@alerts.Length)</h2>
-    <p>Desde cinco días antes de la fecha programada y hasta registrar una nueva inspección. Incluye vencidas de cualquier mes.</p>
+    <p>Desde cinco días hábiles antes de la fecha programada y hasta registrar una nueva inspección. Incluye vencidas de cualquier mes.</p>
     @if (alerts.Length == 0) { <div class="alert alert-success">Sin inspecciones próximas a vencer ni vencidas.</div> }
     else
     {
         <div class="alert alert-warning" role="alert">Hay @alerts.Length equipos que deben programar o realizar su inspección.</div>
-        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días restantes</th><th>Estado</th></tr></thead><tbody>
-        @foreach (var row in alerts) { <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@row.Due.ToString("dd/MM/yyyy")</td><td>@row.Days</td><td><span class="badge @(row.Days < 0 ? "bg-danger" : "bg-warning text-dark")">@row.Status</span></td></tr> }
+        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días hábiles restantes</th><th>Estado</th></tr></thead><tbody>
+        @foreach (var row in alerts) { <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@row.Due.ToString("dd/MM/yyyy")</td><td>@row.Days</td><td><span class="badge @(row.IsOverdue ? "bg-danger" : "bg-warning text-dark")">@row.Status</span></td></tr> }
         </tbody></table></div>
     }
-    <h2 class="mt-4">Programación mensual</h2>
-    <form method="get" class="d-flex gap-2 mb-3"><label for="month">Mes de próxima inspección</label><input id="month" name="month" type="month" value="@month" class="form-control w-auto" /><button class="btn btn-outline-primary">Consultar</button></form>
-    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días restantes</th><th>Estado</th></tr></thead><tbody>
-    @foreach (var row in scheduled) { <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@row.Due.ToString("dd/MM/yyyy")</td><td>@row.Days</td><td>@row.Status</td></tr> }
-    </tbody></table></div>
-    @if (scheduled.Length == 0) { <p>No hay próximas inspecciones para este mes.</p> }
+    <h2 class="mt-4">Programación por semáforo</h2>
+    <p>El semáforo corresponde a la última inspección registrada de cada equipo. @(all ? "Mostrando todos los equipos." : "Filtrado por el mes de próxima inspección.")</p>
+    <form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <input type="hidden" name="all" value="false" />
+        <label for="month">Mes de próxima inspección</label><input id="month" name="month" type="month" value="@month" class="form-control w-auto" />
+        <button class="btn btn-outline-primary">Consultar mes</button><a asp-action="CalendarioImc" class="btn btn-outline-secondary">Mostrar todos</a>
+    </form>
+    @foreach (var group in new[] { (Color: "Verde", Label: "Verdes", Css: "success"), (Color: "Amarillo", Label: "Amarillas", Css: "warning"), (Color: "Rojo", Label: "Rojas", Css: "danger") })
+    {
+        var equipment = scheduled.Where(x => x.Color == group.Color).ToArray();
+        <section class="card mb-4 border-@group.Css" aria-labelledby="imc-@group.Color">
+            <div class="card-header bg-@group.Css @(group.Css == "warning" ? "text-dark" : "text-white")"><h3 class="h5 mb-0" id="imc-@group.Color">@group.Label (@equipment.Length)</h3></div>
+            <div class="table-responsive"><table class="table table-striped mb-0"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Fecha en que debe pasar</th><th>Días hábiles restantes</th><th>Estado del plazo</th></tr></thead><tbody>
+            @foreach (var row in equipment)
+            {
+                <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td><strong>@row.Due.ToString("dd/MM/yyyy")</strong></td><td>@row.Days</td><td>@row.Status</td></tr>
+            }
+            @if (equipment.Length == 0) { <tr><td colspan="5">Sin equipos en este semáforo para la selección actual.</td></tr> }
+            </tbody></table></div>
+        </section>
+    }
 </div>
