@@ -35,6 +35,16 @@ foreach(var color in new[]{"Verde","Amarillo","Rojo"})
     var latest = Row(new DateTime(2026,11,27)); latest.Color=color;
     Check(ImcSchedule.Build(new[]{initial,latest},new(2026,11,28)).Single(x=>x.Unit=="TEST-IMC").Color==color,"Latest inspection selects color "+color);
 }
+foreach(var rule in new[]{(Color:"Rojo",Due:new DateTime(2026,12,12),Days:15),(Color:"Amarillo",Due:new DateTime(2026,12,2),Days:5),(Color:"Verde",Due:new DateTime(2027,1,11),Days:45)})
+{
+    var inspection=Row(new DateTime(2026,11,27,23,59,0));inspection.Color=rule.Color;
+    ImcScheduleRow Scheduled(DateTime today)=>ImcSchedule.Build(new[]{inspection},today).Single(x=>x.Unit=="TEST-IMC");
+    Check(Scheduled(new(2026,11,27)).Due==rule.Due && Scheduled(new(2026,11,27)).Days==rule.Days,"Deadline follows latest inspection color: "+rule.Color);
+    Check(!Scheduled(rule.Due.AddDays(-6)).Alert && Scheduled(rule.Due.AddDays(-5)).Alert,"Five-day alert boundary for "+rule.Color);
+    Check(Scheduled(rule.Due).Status=="Inspección hoy" && Scheduled(rule.Due.AddDays(1)).IsOverdue,"Due and overdue states for "+rule.Color);
+    var renewal=Row(new DateTime(2026,11,28));renewal.Color="Verde";
+    Check(ImcSchedule.Build(new[]{inspection,renewal},new(2026,11,28)).Single(x=>x.Unit=="TEST-IMC").Due==new DateTime(2027,1,12),"New green inspection replaces previous deadline for "+rule.Color);
+}
 var baseline = ImcSchedule.Build([],new(2026,11,28));
 foreach (var group in rows.GroupBy(x=>x.UnitKey))
     Check(baseline.Any(x=>x.Unit==group.First().UnitCode && x.PresentedAt>=group.Max(y=>y.PresentedAt)), "Attachment history included: " + group.Key);

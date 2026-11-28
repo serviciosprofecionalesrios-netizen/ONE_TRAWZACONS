@@ -31,7 +31,7 @@ public static class ImcSchedule
             .Select(g => g.OrderByDescending(x => x.PresentedAt).First())
             .Select(x =>
             {
-                var due = x.PresentedAt.Date.AddDays(45);
+                var due = x.PresentedAt.Date.AddDays(x.Color switch { "Rojo" => 15, "Amarillo" => 5, "Verde" => 45, _ => throw new InvalidOperationException("Semáforo IMC no reconocido.") });
                 return new ImcScheduleRow(x.Unit, x.PresentedAt, due, (due - today.Date).Days, x.Color, due < today.Date);
             })
             .OrderBy(x => x.Due).ThenBy(x => x.Unit).ToArray();

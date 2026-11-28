@@ -8,7 +8,7 @@
 }
 <div class="container-fluid py-4">
     <h1>Calendario de IMC</h1>
-    <p>Próxima inspección = día de Presentada + 45 días calendario, incluidos sábados, domingos y feriados. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
+    <p>Próxima inspección desde el día de Presentada: rojo +15 días, amarillo +5 días y verde +45 días calendario, incluidos sábados, domingos y feriados. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
     @if (TempData["ImcImportError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
     @if (TempData["ImcImportOk"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
     @if (ViewBag.CanManage)
@@ -22,7 +22,7 @@
         </form>
     }
     <h2>Alertas de inspección (@alerts.Length)</h2>
-    <p>Desde cinco días calendario antes de la fecha programada y hasta registrar una nueva inspección. Incluye vencidas de cualquier mes.</p>
+    <p>Desde cinco días calendario antes de la fecha programada y hasta registrar una nueva inspección. Las amarillas generan alerta desde su inspección porque su plazo es de cinco días. Incluye vencidas de cualquier mes.</p>
     @if (alerts.Length == 0) { <div class="alert alert-success">Sin inspecciones próximas a vencer ni vencidas.</div> }
     else
     {
