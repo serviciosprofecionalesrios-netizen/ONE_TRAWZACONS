@@ -26,6 +26,7 @@
     <EmbeddedResource Include="Resources/HolcimMastersSeed.json" />
     <EmbeddedResource Include="Resources/AveriasSeed.json" />
     <EmbeddedResource Include="Resources/ImcHistory.tsv" />
+    <EmbeddedResource Include="Resources/ImcCalendarHistory.tsv" />
   </ItemGroup>
 
 </Project>

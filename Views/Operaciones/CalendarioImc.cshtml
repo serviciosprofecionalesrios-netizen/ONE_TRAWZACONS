@@ -1,0 +1,39 @@
+@model IReadOnlyList<ITServiceDeskApp.Services.ImcScheduleRow>
+@{
+    ViewData["Title"] = "Calendario de IMC";
+    string month = ViewBag.Month;
+    var alerts = Model.Where(x => x.Alert).ToArray();
+    var scheduled = Model.Where(x => x.Due.ToString("yyyy-MM") == month).ToArray();
+}
+<div class="container-fluid py-4">
+    <h1>Calendario de IMC</h1>
+    <p>Próxima inspección = día de Presentada + 45 días calendario. Se utiliza la última inspección de cada equipo de todo el historial. Fecha actual: @(((DateTime)ViewBag.Today).ToString("dd/MM/yyyy")).</p>
+    @if (TempData["ImcImportError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    @if (TempData["ImcImportOk"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+    @if (ViewBag.CanManage)
+    {
+        <form asp-action="ImportarInspeccionesImc" method="post" enctype="multipart/form-data" class="card card-body mb-4">
+            <input type="hidden" name="calendar" value="true" />
+            <label for="imcFile" class="form-label">Actualizar historial de inspecciones (.xlsx)</label>
+            <input id="imcFile" type="file" name="imcFile" accept=".xlsx" required class="form-control" />
+            <p class="form-text">Carga el historial completo o solamente el mes actual. Las cargas conservan los meses anteriores y evitan repetir inspecciones ya registradas.</p>
+            <button class="btn btn-primary align-self-start" type="submit">Cargar y actualizar</button>
+        </form>
+    }
+    <h2>Alertas de inspección (@alerts.Length)</h2>
+    <p>Desde cinco días antes de la fecha programada y hasta registrar una nueva inspección. Incluye vencidas de cualquier mes.</p>
+    @if (alerts.Length == 0) { <div class="alert alert-success">Sin inspecciones próximas a vencer ni vencidas.</div> }
+    else
+    {
+        <div class="alert alert-warning" role="alert">Hay @alerts.Length equipos que deben programar o realizar su inspección.</div>
+        <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días restantes</th><th>Estado</th></tr></thead><tbody>
+        @foreach (var row in alerts) { <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@row.Due.ToString("dd/MM/yyyy")</td><td>@row.Days</td><td><span class="badge @(row.Days < 0 ? "bg-danger" : "bg-warning text-dark")">@row.Status</span></td></tr> }
+        </tbody></table></div>
+    }
+    <h2 class="mt-4">Programación mensual</h2>
+    <form method="get" class="d-flex gap-2 mb-3"><label for="month">Mes de próxima inspección</label><input id="month" name="month" type="month" value="@month" class="form-control w-auto" /><button class="btn btn-outline-primary">Consultar</button></form>
+    <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Equipo</th><th>Última inspección</th><th>Próxima inspección</th><th>Días restantes</th><th>Estado</th></tr></thead><tbody>
+    @foreach (var row in scheduled) { <tr><td>@row.Unit</td><td>@row.PresentedAt.ToString("dd/MM/yyyy HH:mm:ss")</td><td>@row.Due.ToString("dd/MM/yyyy")</td><td>@row.Days</td><td>@row.Status</td></tr> }
+    </tbody></table></div>
+    @if (scheduled.Length == 0) { <p>No hay próximas inspecciones para este mes.</p> }
+</div>

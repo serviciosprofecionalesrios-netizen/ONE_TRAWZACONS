@@ -93,12 +93,12 @@ public partial class OperacionesController
 
     [HttpPost, ValidateAntiForgeryToken]
     [RequestSizeLimit(12 * 1024 * 1024)]
-    public async Task<IActionResult> ImportarInspeccionesImc(IFormFile? imcFile, string? imcMonth, CancellationToken cancellationToken)
+    public async Task<IActionResult> ImportarInspeccionesImc(IFormFile? imcFile, string? imcMonth, CancellationToken cancellationToken, bool calendar = false)
     {
         if (!OperationalFleetBoard.CanManage(User)) return Forbid();
 
         IActionResult Back(string? month) =>
-            RedirectToAction(nameof(SeguimientoToneladas), null, new { imcMonth = month }, "imc-history");
+            calendar ? RedirectToAction(nameof(CalendarioImc)) : RedirectToAction(nameof(SeguimientoToneladas), null, new { imcMonth = month }, "imc-history");
 
         if (imcFile is null || imcFile.Length == 0 || imcFile.Length > ImcInspectionWorkbook.MaxFileBytes ||
             !Path.GetExtension(imcFile.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
