@@ -4,6 +4,9 @@ namespace ITServiceDeskApp.Controllers;
 
 public partial class OperacionesController
 {
+    private static bool IsControlDocumentoExpiryDate(string header) =>
+        NormalizeHeader(header) is "cedula" or "licencia";
+
     private static int? ControlDocumentoValidityYears(string header) => NormalizeHeader(header) switch
     {
         "inducciongeneraldesitio" or "inducciongeneral" or "inducciondesitio" or

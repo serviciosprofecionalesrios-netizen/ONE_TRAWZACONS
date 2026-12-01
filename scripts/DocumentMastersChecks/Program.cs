@@ -141,8 +141,20 @@ bool Restricted(string header)=>header is "ATS" or "Manejo de Equipos Livianos" 
 foreach(var header in new[]{"IPER","Manejo de Residuos Sólidos","Manejo de Hidrocarburos","Sistema de Gestión Social","Sistema 5 puntos","Respuesta ante Emergencia","Prevención de Incendios","Manejo Defensivo (V. Pesado)","Otra capacitación","ATS","Manejo de Equipos Livianos","Manejo Defensivo (V. Liviano)"})
  Check(Training(header,"01/03/2023").FechaVencimiento=="01/03/2028","Other training lasts five calendar years: "+header);
 Check(Training("IPER","29/02/2024").FechaVencimiento=="28/02/2029","Five-year training handles leap-day anniversaries");
-foreach(var header in new[]{"Cedula","INSS","Contrato de Trabajo","Licencia","Examen medico"})
+foreach(var header in new[]{"Contrato de Trabajo","Examen medico"})
  Check(Training(header,"01/03/2023").FechaVencimiento=="28/02/2025","Personal document retains existing validity: "+header);
+foreach(var header in new[]{"Cedula","Cédula","Licencia"})
+ Check(Training(header,"01/03/2030").FechaVencimiento=="01/03/2030" &&
+       Training(header,"01/03/2030").EstadoFiltro=="vigente","Document stores actual future expiry: "+header);
+Check(Training("INSS","01/03/2000").EstadoFiltro=="vigente" &&
+      Training("INSS","01/03/2000").FechaVencimiento=="-" &&
+      Training("INSS","01/03/2000").DiasRestantes is null,"INSS registration never expires");
+var dateValidation=typeof(OperacionesController).GetMethod("TryValidateAndFormatControlDocumentoDateFromInput",BindingFlags.NonPublic|BindingFlags.Static)!;
+foreach(var header in new[]{"Cédula","Licencia","INSS","IPER"})
+{
+ object?[] validationArguments={DateTime.Today.AddYears(1).ToString("yyyy-MM-dd"),null,null,header};
+ Check((bool)dateValidation.Invoke(null,validationArguments)! == (header is "Cédula" or "Licencia"),"Future date rule matches document type: "+header);
+}
 Check(!Documents().EncabezadosCapacitacion.Any(Restricted),"No restricted courses appear without a mechanic or supervisor");
 var hsPosition=Controller();hsPosition.NuevoIngresoPersonal(Form(("master_record_id",driver.Id.ToString()),("tipo","1. Solicitud Ingreso"),("asunto",driver.Name),("cargo","Mecánico"),("ats_fecha","2026-10-20")));
 Check(!hsPosition.TempData.ContainsKey("NuevoIngresoPersonalError"),"Mechanic cargo update saves: "+hsPosition.TempData["NuevoIngresoPersonalError"]);

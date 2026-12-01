@@ -846,7 +846,7 @@ namespace ITServiceDeskApp.Controllers
 
                     if (!string.IsNullOrWhiteSpace(rawNuevaFecha))
                     {
-                        if (!TryValidateAndFormatControlDocumentoDateFromInput(rawNuevaFecha, out fechaEditada, out var validationError))
+                        if (!TryValidateAndFormatControlDocumentoDateFromInput(rawNuevaFecha, out fechaEditada, out var validationError, encabezado))
                         {
                             TempData["ControlDocumentosError"] = $"{encabezado}: {validationError}";
                             return RedirectToAction(nameof(ControlDocumentos));
@@ -934,7 +934,7 @@ namespace ITServiceDeskApp.Controllers
         {
             var encabezado = (input.Capacitacion ?? string.Empty).Trim();
             var supervisor = (input.SupervisorNombre ?? string.Empty).Trim();
-            if (!TryValidateAndFormatControlDocumentoDateFromInput(input.Fecha, out var fechaEditada, out var validationError))
+            if (!TryValidateAndFormatControlDocumentoDateFromInput(input.Fecha, out var fechaEditada, out var validationError, encabezado))
             {
                 TempData["ControlDocumentosError"] = validationError;
                 return RedirectToAction(nameof(ControlDocumentos));
@@ -1101,7 +1101,7 @@ namespace ITServiceDeskApp.Controllers
                     continue;
                 }
 
-                if (!TryValidateAndFormatControlDocumentoDateFromInput(fechaRaw, out var fecha, out var error))
+                if (!TryValidateAndFormatControlDocumentoDateFromInput(fechaRaw, out var fecha, out var error, encabezado))
                 {
                     TempData["ControlDocumentosError"] = $"{encabezado}: {error}";
                     return RedirectToAction(nameof(ControlDocumentos));
@@ -6851,7 +6851,7 @@ namespace ITServiceDeskApp.Controllers
                 return;
             }
 
-            if (TryValidateAndFormatControlDocumentoDateFromInput(rawFecha, out var fecha, out _) &&
+            if (TryValidateAndFormatControlDocumentoDateFromInput(rawFecha, out var fecha, out _, encabezado) &&
                 !string.IsNullOrWhiteSpace(fecha))
             {
                 fechas[encabezado] = fecha;
@@ -7841,8 +7841,20 @@ namespace ITServiceDeskApp.Controllers
                 return estado;
             }
 
+            if (NormalizeHeader(encabezado) == "inss")
+            {
+                estado.Fecha = fechaCapacitacion.ToString("dd/MM/yyyy", EsCulture);
+                estado.FechaIso = fechaCapacitacion.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                estado.ValidezDias = 0;
+                estado.EstadoSemaforo = "verde";
+                estado.EstadoFiltro = "vigente";
+                estado.EtiquetaSemaforo = "Sin vencimiento";
+                estado.MensajeAlerta = "Fecha de inscripción al INSS. No vence.";
+                return estado;
+            }
             var years = ControlDocumentoValidityYears(encabezado);
-            var fechaVencimiento = years.HasValue ? fechaCapacitacion.Date.AddYears(years.Value) : fechaCapacitacion.Date.AddDays(diasValidez);
+            var fechaVencimiento = IsControlDocumentoExpiryDate(encabezado) ? fechaCapacitacion.Date
+                : years.HasValue ? fechaCapacitacion.Date.AddYears(years.Value) : fechaCapacitacion.Date.AddDays(diasValidez);
             estado.ValidezDias = (fechaVencimiento - fechaCapacitacion.Date).Days;
             var diasRestantes = (fechaVencimiento - DateTime.Today).Days;
 
@@ -7966,7 +7978,8 @@ namespace ITServiceDeskApp.Controllers
         private static bool TryValidateAndFormatControlDocumentoDateFromInput(
             string? inputDate,
             out string formattedDate,
-            out string errorMessage)
+            out string errorMessage,
+            string? encabezado = null)
         {
             formattedDate = string.Empty;
             errorMessage = string.Empty;
@@ -7989,7 +8002,7 @@ namespace ITServiceDeskApp.Controllers
                 return false;
             }
 
-            if (parsed.Date > DateTime.Today)
+            if (parsed.Date > DateTime.Today && !IsControlDocumentoExpiryDate(encabezado ?? ""))
             {
                 errorMessage = "La fecha no puede ser futura.";
                 return false;

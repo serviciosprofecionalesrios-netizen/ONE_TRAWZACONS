@@ -2094,7 +2094,7 @@
                                             <div class="doc-cap-list">
                                                 <div class="doc-cap-list__head">
                                                     <div>Capacitacion</div>
-                                                    <div>Fecha recibida</div>
+                                                    <div>Fecha del documento o capacitación</div>
                                                 </div>
                                                 @for (var capIndex = 0; capIndex < Model.EncabezadosCapacitacion.Count; capIndex++)
                                                 {
@@ -2155,7 +2155,12 @@
                                                                 var statusFilter = capData?.EstadoFiltro ?? "sinfecha";
                                                                 var alerta = capData?.MensajeAlerta ?? "No hay fecha registrada.";
                                                                 <div class="doc-cap-list__row js-cap-row" data-status="@statusFilter">
-                                                                    <div class="doc-cap-name">@tituloCap</div>
+                                                                    <div class="doc-cap-name">@tituloCap
+                                                                        @if (tituloCap.Equals("Cedula", StringComparison.OrdinalIgnoreCase) || tituloCap.Equals("Cédula", StringComparison.OrdinalIgnoreCase) || tituloCap.Equals("Licencia", StringComparison.OrdinalIgnoreCase))
+                                                                        { <small class="d-block text-muted">Fecha de vencimiento</small> }
+                                                                        else if (tituloCap.Equals("INSS", StringComparison.OrdinalIgnoreCase))
+                                                                        { <small class="d-block text-muted">Fecha de inscripción · no vence</small> }
+                                                                    </div>
                                                                     <div>
                                                                         <input type="hidden" name="Encabezados[@capIndex]" value="@tituloCap" />
                                                                         <input type="hidden" name="Encabezados.Index" value="@capIndex" />
