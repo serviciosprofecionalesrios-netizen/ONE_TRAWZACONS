@@ -18,14 +18,12 @@ public static class Inspection360PdfService
             page.Size(PageSizes.A4);
             page.Margin(30);
             page.DefaultTextStyle(x => x.FontSize(9));
-            page.Header().BorderBottom(2).BorderColor("#17365f").PaddingBottom(8).Row(header =>
+            page.Header().BorderBottom(2).BorderColor("#17365f").PaddingBottom(10).Column(header =>
             {
-                if (logo is not null) header.ConstantItem(95).Height(55).Image(logo).FitArea();
-                header.RelativeItem().PaddingLeft(12).AlignMiddle().Column(title =>
-                {
-                    title.Item().Text("TRAWZACONS · Inspección 360").Bold().FontSize(18).FontColor("#17365f");
-                    title.Item().Text(record.Status).FontSize(10);
-                });
+                header.Spacing(6);
+                if (logo is not null) header.Item().Height(32).AlignLeft().Image(logo).FitHeight();
+                header.Item().Text("TRAWZACONS · Inspección 360").Bold().FontSize(18).FontColor("#17365f");
+                header.Item().Text($"Estado: {record.Status}").FontSize(10);
             });
             page.Content().PaddingVertical(12).Column(content =>
             {

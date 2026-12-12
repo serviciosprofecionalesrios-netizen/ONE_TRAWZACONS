@@ -27,15 +27,31 @@ public partial class OperacionesController
     }
 
     [HttpGet]
-    public async Task<IActionResult> Inspeccion360(int? id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Inspeccion360(int? id, CancellationToken cancellationToken, bool edit = false, int? savedId = null, bool download = false)
     {
+        if (edit && !Inspection360Catalog.CanManage(User)) return Forbid();
         if (id.HasValue)
         {
             var record = await _context.HsInspections.AsNoTracking()
                 .SingleOrDefaultAsync(x => x.Id == id && x.Category == "Inspección 360", cancellationToken);
             if (record?.Inspection360Json is null) return NotFound();
             ViewData["Inspection360Record"] = record;
-            return View(JsonSerializer.Deserialize<Inspection360Input>(record.Inspection360Json));
+            var saved = JsonSerializer.Deserialize<Inspection360Input>(record.Inspection360Json);
+            if (saved is null) return NotFound();
+            if (edit)
+            {
+                ViewData["Inspection360Editing"] = true;
+                await LoadInspection360Masters(saved, cancellationToken);
+                if (!saved.InspectorOptions.Contains(saved.Inspector)) saved.InspectorOptions.Add(saved.Inspector);
+            }
+            return View(saved);
+        }
+        if (savedId.HasValue)
+        {
+            ViewData["Inspection360Saved"] = await _context.HsInspections.AsNoTracking()
+                .Where(x => x.Id == savedId && x.Category == "Inspección 360")
+                .Select(x => new HsInspection { Id = x.Id, EquipmentCode = x.EquipmentCode }).SingleOrDefaultAsync(cancellationToken);
+            ViewData["Inspection360AutoDownload"] = download;
         }
         ViewData["Inspection360History"] = await _context.HsInspections.AsNoTracking()
             .Where(x => x.Category == "Inspección 360")
@@ -62,16 +78,30 @@ public partial class OperacionesController
 
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(Inspection360Evidence.MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = Inspection360Evidence.MaxRequestBytes)]
-    public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken, bool download = false)
+    public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken, bool download = false, int? id = null)
     {
-        if (!Inspection360Catalog.CanSave(User)) return Forbid();
+        if (id.HasValue ? !Inspection360Catalog.CanManage(User) : !Inspection360Catalog.CanSave(User)) return Forbid();
+        HsInspection? existing = null;
+        Inspection360Input? original = null;
+        if (id.HasValue)
+        {
+            existing = await _context.HsInspections.SingleOrDefaultAsync(x => x.Id == id && x.Category == "Inspección 360", cancellationToken);
+            if (existing?.Inspection360Json is null) return NotFound();
+            original = JsonSerializer.Deserialize<Inspection360Input>(existing.Inspection360Json);
+            if (original is null) return NotFound();
+            ViewData["Inspection360Record"] = existing;
+            ViewData["Inspection360Editing"] = true;
+        }
         await LoadInspection360Masters(input, cancellationToken);
+        if (original is not null && !input.InspectorOptions.Contains(original.Inspector)) input.InspectorOptions.Add(original.Inspector);
         if (!Inspection360Evidence.Sites.Contains(input.Site))
             ModelState.AddModelError(nameof(input.Site), "Selecciona uno de los sitios disponibles.");
         if (!input.InspectorOptions.Contains(input.Inspector))
             ModelState.AddModelError(nameof(input.Inspector), "Selecciona a quien verifica el equipo.");
         var photoFiles = input.PhotoFiles.Selected();
-        input.Photos = [];
+        if (input.RemovePhotoSlots.Any(key => !Inspection360Evidence.Slots.Any(slot => slot.Key == key)))
+            ModelState.AddModelError(nameof(input.RemovePhotoSlots), "La selección de fotos a eliminar no es válida.");
+        input.Photos = original?.Photos.Where(photo => !input.RemovePhotoSlots.Contains(photo.Slot)).ToList() ?? [];
         foreach (var slot in Inspection360Evidence.Slots)
         {
             if (!photoFiles.TryGetValue(slot.Key, out var photo)) continue;
@@ -88,8 +118,11 @@ public partial class OperacionesController
             if (bytes.Length > Inspection360Evidence.MaxPhotoBytes || contentType is null)
                 ModelState.AddModelError(nameof(input.PhotoFiles), $"{slot.Label}: utiliza una imagen JPG, PNG o WEBP válida (hasta 5 MB).");
             else
+            {
+                input.Photos.RemoveAll(x => x.Slot == slot.Key);
                 input.Photos.Add(new Inspection360Photo { Slot = slot.Key, ContentType = contentType,
                     Base64 = Convert.ToBase64String(bytes) });
+            }
         }
         var validCompany = input.Company is "EQUINOX" or "HOLCIM";
         var equipment = input.Masters.FirstOrDefault(x => x.Kind == "equipos" && x.Name == input.EquipmentCode &&
@@ -136,29 +169,45 @@ public partial class OperacionesController
             ModelState.AddModelError("", "La selección de requisitos no es válida.");
         if (!ModelState.IsValid)
         {
-            input.Photos = [];
+            input.Photos = original?.Photos ?? [];
             if (photoFiles.Count > 0)
                 ModelState.AddModelError(nameof(input.PhotoFiles), "Corrige los datos indicados y vuelve a seleccionar las fotos antes de guardar.");
-            return View(input);
+            return View("Inspeccion360", input);
         }
         input.FailedItems = input.FailedItems.Distinct().ToList();
         // The JSON keeps the full master name; summary columns retain their existing limits.
         var equipmentName = input.EquipmentCode.Trim();
-        var record = new HsInspection
+        input.RemovePhotoSlots = [];
+        var record = existing ?? new HsInspection
         {
             InspectionNumber = "360-" + Guid.NewGuid().ToString("N")[..20],
-            InspectionDateUtc = DateTime.SpecifyKind(dates.Min().AddHours(6), DateTimeKind.Utc),
-            Site = input.Site, Area = equipmentName[..Math.Min(equipmentName.Length, 120)],
-            EquipmentCode = equipmentName[..Math.Min(equipmentName.Length, 80)],
-            Inspector = input.Inspector.Trim(), Category = "Inspección 360",
-            Status = input.FailedItems.Count > 0 ? "Requiere reparación" : "Completada",
-            FindingsCount = input.FailedItems.Count, CriticalFindingsCount = input.FailedItems.Count,
-            ScorePercent = Math.Round(100m * (Inspection360Catalog.ItemIds.Count - input.FailedItems.Count) / Inspection360Catalog.ItemIds.Count, 2),
-            Notes = input.Observations, Inspection360Json = JsonSerializer.Serialize(input),
-            CreatedBy = User.Identity?.Name ?? "Sistema", CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow
+            Category = "Inspección 360", CreatedBy = User.Identity?.Name ?? "Sistema", CreatedAtUtc = DateTime.UtcNow
         };
-        _context.HsInspections.Add(record);
+        record.InspectionDateUtc = DateTime.SpecifyKind(dates.Min().AddHours(6), DateTimeKind.Utc);
+        record.Site = input.Site;
+        record.Area = equipmentName[..Math.Min(equipmentName.Length, 120)];
+        record.EquipmentCode = equipmentName[..Math.Min(equipmentName.Length, 80)];
+        record.Inspector = input.Inspector.Trim();
+        record.Status = input.FailedItems.Count > 0 ? "Requiere reparación" : "Completada";
+        record.FindingsCount = input.FailedItems.Count;
+        record.CriticalFindingsCount = input.FailedItems.Count;
+        record.ScorePercent = Math.Round(100m * (Inspection360Catalog.ItemIds.Count - input.FailedItems.Count) / Inspection360Catalog.ItemIds.Count, 2);
+        record.Notes = input.Observations;
+        record.Inspection360Json = JsonSerializer.Serialize(input);
+        record.UpdatedAtUtc = DateTime.UtcNow;
+        if (existing is null) _context.HsInspections.Add(record);
         await _context.SaveChangesAsync(cancellationToken);
-        return RedirectToAction(download ? nameof(DescargarInspeccion360) : nameof(Inspeccion360), new { id = record.Id });
+        return RedirectToAction(nameof(Inspeccion360), new { id = (int?)null, savedId = record.Id, download });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EliminarInspeccion360(int id, CancellationToken cancellationToken)
+    {
+        if (!Inspection360Catalog.CanManage(User)) return Forbid();
+        var record = await _context.HsInspections.SingleOrDefaultAsync(x => x.Id == id && x.Category == "Inspección 360", cancellationToken);
+        if (record is null) return NotFound();
+        _context.HsInspections.Remove(record);
+        await _context.SaveChangesAsync(cancellationToken);
+        return RedirectToAction(nameof(DashboardInspeccion360));
     }
 }

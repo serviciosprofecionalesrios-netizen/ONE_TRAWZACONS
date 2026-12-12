@@ -1596,8 +1596,9 @@
                             <li class="js-op-item" data-group="monitoreo" data-search="averias daños bitacora equipos">
                                 <a class="dropdown-item op-menu-item @(currentAction is "Averias" or "NuevaAveria" or "AveriaDetalle" ? "is-active" : "")" asp-controller="Operaciones" asp-action="Averias"><span class="op-item-main"><i class="bi bi-tools"></i>Averías</span></a>
                             </li>
-                            <li class="js-op-item" data-group="monitoreo" data-search="inspeccion 360 diaria equipo croquis">
+                            <li class="js-op-item" data-group="monitoreo" data-search="inspeccion 360 diaria equipo croquis dashboard historial inspector fallas">
                                 <a class="dropdown-item op-menu-item @(currentAction == "Inspeccion360" ? "is-active" : "")" asp-controller="Operaciones" asp-action="Inspeccion360"><span class="op-item-main"><i class="bi bi-clipboard-check"></i>Inspección 360</span></a>
+                                <a class="dropdown-item op-menu-item ps-5 @(currentAction == "DashboardInspeccion360" ? "is-active" : "")" asp-controller="Operaciones" asp-action="DashboardInspeccion360"><span class="op-item-main"><i class="bi bi-bar-chart"></i>Dashboard e historial</span></a>
                             </li>
                             <li><hr class="dropdown-divider" data-group-divider="monitoreo"></li>
                             <li><span class="menu-group-label" data-group-label="analisis">Análisis</span></li>

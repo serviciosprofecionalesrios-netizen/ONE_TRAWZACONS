@@ -1,0 +1,4 @@
+<nav class="nav nav-pills gap-2 mb-3 inspection360-nav" aria-label="Inspección 360">
+    <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "Inspeccion360" ? "active" : "")" asp-controller="Operaciones" asp-action="Inspeccion360"><i class="bi bi-clipboard-plus"></i> Nueva inspección</a>
+    <a class="nav-link @(ViewContext.RouteData.Values["action"]?.ToString() == "DashboardInspeccion360" ? "active" : "")" asp-controller="Operaciones" asp-action="DashboardInspeccion360"><i class="bi bi-bar-chart"></i> Dashboard e historial</a>
+</nav>

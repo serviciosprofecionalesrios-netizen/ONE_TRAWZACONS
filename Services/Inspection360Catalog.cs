@@ -1,6 +1,10 @@
 namespace ITServiceDeskApp.Services;
 public static class Inspection360Catalog
 {
+    public static bool CanManage(System.Security.Claims.ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true &&
+        (ITServiceDeskApp.Security.UserAccessProfiles.IsAdministrator(user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) ||
+         (ITServiceDeskApp.Security.UserAccessProfiles.Resolve(user) is null && user.IsInRole("Administrator")));
     public static bool CanSave(System.Security.Claims.ClaimsPrincipal user) =>
         OperationalFleetBoard.CanManage(user) || ITServiceDeskApp.Security.UserAccessProfiles.CanCompleteHsDocuments(user);
     public sealed record Zone(int Id, string Name, string[] Items, double X, double Y, double Step);

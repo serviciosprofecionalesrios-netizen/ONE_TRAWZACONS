@@ -3,6 +3,10 @@
 .inspection360-header h1 i { color:#ffd45a; margin-right:10px; }
 .inspection360-header p { margin:0; }
 .inspection360-print-brand { display:none; }
+.inspection360-nav .nav-link { color:#17365f!important; border:1px solid #dce5f2; background:#fff; }
+.inspection360-nav .nav-link.active { color:#fff!important; background:#245be0; border-color:#245be0; }
+.inspection360-dashboard-history { min-width:1000px; }
+.inspection360-dashboard-equipment { min-width:560px; }
 .inspection360-card { background:white; border:1px solid #dce5f2; border-radius:14px; padding:22px; margin-bottom:18px; box-shadow:0 3px 10px #18395e06; }
 .inspection360-card h2 { font-size:1.05rem; font-weight:750; color:#17365f; margin-bottom:18px; }
 .inspection360-card h3 { font-size:.95rem; font-weight:700; color:#17365f; }
@@ -40,7 +44,7 @@
 @media(max-width:600px) { .inspection360-header,.inspection360-card { padding:16px; } .inspection360-header h1 { font-size:1.4rem; } .inspection360-week { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media print {
     @page { size:A4; margin:12mm; }
-    nav,.navbar,footer,.inspection360-header .btn,#inspection360Form > button,.inspection360-zone-nav,.inspection360-options,.inspection360-region { display:none!important; }
+    nav,.navbar,footer,.inspection360-header .btn,#inspection360Form > button,.inspection360-zone-nav,.inspection360-options,.inspection360-region,.inspection360-evidence-panel .form-check-label { display:none!important; }
     .inspection360-header { background:none; color:#15365c; border-color:#15365c; padding:8px; }
     .inspection360-print-brand { display:block; width:38mm; height:auto; }
     .inspection360-card { box-shadow:none; break-inside:avoid; padding:12px; }

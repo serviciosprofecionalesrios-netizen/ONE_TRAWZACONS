@@ -1,0 +1,75 @@
+@model ITServiceDeskApp.ViewModels.Operaciones.Inspection360Dashboard
+@using ITServiceDeskApp.Services
+@{
+    ViewData["Title"] = "Dashboard · Inspección 360";
+    var canManage = Inspection360Catalog.CanManage(User);
+    var maxInspector = Math.Max(1, Model.ByInspector.Select(x => x.Inspections).DefaultIfEmpty().Max());
+}
+<link rel="stylesheet" href="~/css/inspection360.css" asp-append-version="true"/>
+<header class="inspection360-header"><div><h1>Inspección 360 · Dashboard</h1><p>Inspecciones registradas, inspectores y fallas detectadas</p></div></header>
+<partial name="_Inspection360Nav"/>
+<section class="inspection360-card">
+    <h2>Filtrar registros</h2>
+    <form method="get" asp-action="DashboardInspeccion360" class="row g-3 align-items-end">
+        <div asp-validation-summary="All" class="text-danger"></div>
+        <div class="col-md-2"><label for="from" class="form-label">Desde</label><input id="from" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" required class="form-control"/></div>
+        <div class="col-md-2"><label for="to" class="form-label">Hasta</label><input id="to" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" required class="form-control"/></div>
+        <div class="col-md-3"><label asp-for="Inspector" class="form-label">Inspector</label><select asp-for="Inspector" name="inspector" class="form-select"><option value="">Todos los inspectores</option>@foreach(var name in Model.Inspectors){<option value="@name">@name</option>}</select></div>
+        <div class="col-md-3"><label asp-for="Site" class="form-label">Sitio</label><select asp-for="Site" name="site" class="form-select"><option value="">Todos los sitios</option>@foreach(var site in Model.Sites){<option value="@site">@site</option>}</select></div>
+        <div class="col-md-2"><button class="btn btn-primary" type="submit">Aplicar</button> <a asp-action="DashboardInspeccion360" class="btn btn-link">Restablecer</a></div>
+    </form>
+    <p class="small text-muted mt-3 mb-0">El período corresponde a la fecha de registro en Nicaragua. Cada X cuenta como un requisito con falla; un equipo puede tener varias inspecciones.</p>
+</section>
+<div class="row g-3 mb-3">
+    @foreach(var metric in new[]{("Inspecciones generadas",Model.Total),("Con fallas",Model.WithFailures),("Sin fallas marcadas",Model.Total-Model.WithFailures),("Requisitos con fallas",Model.Failures)})
+    {
+        <div class="col-sm-6 col-xl-3"><div class="inspection360-card h-100 mb-0"><div class="text-muted">@metric.Item1</div><div class="fs-2 fw-bold">@metric.Item2</div></div></div>
+    }
+</div>
+@if(Model.Total == 0)
+{
+    <div class="alert alert-info">No hay inspecciones para los filtros seleccionados.</div>
+}
+else
+{
+    <div class="row g-3">
+        <section class="col-lg-7"><div class="inspection360-card h-100"><h2>Inspecciones por inspector</h2>
+            @foreach(var inspector in Model.ByInspector)
+            {
+                <div class="mb-3"><div class="d-flex justify-content-between gap-3"><span>@inspector.Name</span><strong>@inspector.Inspections</strong></div>
+                    <div class="progress mt-1" role="img" aria-label="@inspector.Name: @inspector.Inspections inspecciones"><div class="progress-bar" style="width:@((100m*inspector.Inspections/maxInspector).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))%"></div></div>
+                    <div class="small text-muted">@inspector.WithFailures con fallas · @inspector.Failures requisitos marcados</div>
+                </div>
+            }
+        </div></section>
+        <section class="col-lg-5"><div class="inspection360-card h-100"><h2>Resultados por sitio</h2><div class="table-responsive"><table class="table"><thead><tr><th>Sitio</th><th>Inspecciones</th><th>Con fallas</th><th>Fallas</th></tr></thead><tbody>
+            @foreach(var site in Model.BySite){<tr><td>@site.Name</td><td>@site.Inspections</td><td>@site.WithFailures</td><td>@site.Failures</td></tr>}
+        </tbody></table></div></div></section>
+    </div>
+    <section class="inspection360-card mt-3"><h2>Equipos con más fallas · hasta 10 equipos</h2><div class="table-responsive"><table class="table inspection360-dashboard-equipment"><thead><tr><th>Equipo</th><th>Inspecciones</th><th>Con fallas</th><th>Requisitos marcados</th></tr></thead><tbody>
+        @foreach(var equipment in Model.ByEquipment){<tr><td>@equipment.Name</td><td>@equipment.Inspections</td><td>@equipment.WithFailures</td><td>@equipment.Failures</td></tr>}
+    </tbody></table></div></section>
+}
+<section class="inspection360-card"><h2>Historial de inspecciones</h2><div class="table-responsive"><table class="table align-middle inspection360-dashboard-history"><thead><tr><th>Fecha de registro</th><th>Equipo</th><th>Inspector</th><th>Sitio</th><th>Estado</th><th>Fallas</th><th>Acciones</th></tr></thead><tbody>
+    @foreach(var entry in Model.Records)
+    {
+        <tr><td>@entry.CreatedAtUtc.AddHours(-6).ToString("dd/MM/yyyy HH:mm")</td><td>@entry.EquipmentCode</td><td>@entry.Inspector</td><td>@entry.Site</td><td>@entry.Status</td><td>@entry.FindingsCount</td><td><div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-primary" asp-action="Inspeccion360" asp-route-id="@entry.Id">Ver</a>
+            <a class="btn btn-sm btn-outline-primary" asp-action="DescargarInspeccion360" asp-route-id="@entry.Id">PDF</a>
+            @if(canManage)
+            {
+                <a class="btn btn-sm btn-outline-secondary" asp-action="Inspeccion360" asp-route-id="@entry.Id" asp-route-edit="true">Editar</a>
+                <form asp-action="EliminarInspeccion360" method="post" onsubmit="return confirm('¿Eliminar esta inspección y sus fotos? Esta acción no se puede deshacer.');"><input type="hidden" name="id" value="@entry.Id"/><button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button></form>
+            }
+        </div></td></tr>
+    }
+</tbody></table></div>
+    @if(Model.Pages > 1)
+    {
+        <nav class="d-flex gap-3 align-items-center" aria-label="Páginas de inspecciones">
+            @if(Model.Page > 1){<a asp-action="DashboardInspeccion360" asp-route-page="@(Model.Page-1)" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-inspector="@Model.Inspector" asp-route-site="@Model.Site">Anterior</a>}
+            <span>Página @Model.Page de @Model.Pages</span>
+            @if(Model.Page < Model.Pages){<a asp-action="DashboardInspeccion360" asp-route-page="@(Model.Page+1)" asp-route-from="@Model.From.ToString("yyyy-MM-dd")" asp-route-to="@Model.To.ToString("yyyy-MM-dd")" asp-route-inspector="@Model.Inspector" asp-route-site="@Model.Site">Siguiente</a>}
+        </nav>
+    }
+</section>

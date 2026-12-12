@@ -6,12 +6,14 @@
         const preview = document.getElementById(input.dataset.evidencePreview);
         const error = panel.querySelector('[data-photo-error]');
         const clear = panel.querySelector('[data-clear-photo]');
+        const savedPreview = preview.getAttribute('src');
         let previewUrl;
         const reset = () => {
             if (previewUrl) URL.revokeObjectURL(previewUrl);
             previewUrl = undefined;
-            preview.removeAttribute('src');
-            preview.hidden = true;
+            if (savedPreview) preview.src = savedPreview;
+            else preview.removeAttribute('src');
+            preview.hidden = !savedPreview;
             clear.hidden = true;
             error.textContent = '';
         };

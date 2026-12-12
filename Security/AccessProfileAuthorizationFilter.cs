@@ -65,7 +65,7 @@ public sealed class AccessProfileAuthorizationFilter : IAuthorizationFilter
                             HttpMethods.IsHead(context.HttpContext.Request.Method);
         if (controller.Equals("Operaciones", StringComparison.OrdinalIgnoreCase) &&
             (action.Equals("Inspeccion360", StringComparison.OrdinalIgnoreCase) ||
-             (isReadRequest && action.Equals("DescargarInspeccion360", StringComparison.OrdinalIgnoreCase))) &&
+             (isReadRequest && new[] { "DescargarInspeccion360", "DashboardInspeccion360" }.Contains(action, StringComparer.OrdinalIgnoreCase))) &&
             ITServiceDeskApp.Services.Inspection360Catalog.CanSave(user)) return;
         if(controller.Equals("MaintenanceBreakdowns",StringComparison.OrdinalIgnoreCase) && ITServiceDeskApp.Services.OperationalBreakdownClosure.CanClose(user)) return;
         if(controller.Equals("Operaciones",StringComparison.OrdinalIgnoreCase) && action.Equals("ActualizarMetaProduccionMensual",StringComparison.OrdinalIgnoreCase) && UserAccessProfiles.CanEditProductionGoals(user)) return;

@@ -22,6 +22,7 @@ public sealed class Inspection360Input
     public List<string> InspectorOptions { get; set; } = [];
     [System.Text.Json.Serialization.JsonIgnore]
     public Inspection360Uploads PhotoFiles { get; set; } = new();
+    public List<string> RemovePhotoSlots { get; set; } = [];
     [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
     [Microsoft.AspNetCore.Mvc.ModelBinding.Validation.ValidateNever]
     public List<Inspection360Photo> Photos { get; set; } = [];
