@@ -17,6 +17,10 @@
         {
             <a asp-action="DescargarInspeccion360" asp-route-id="@record.Id" class="btn btn-light"><i class="bi bi-download"></i> Descargar</a>
         }
+        else if (canSave)
+        {
+            <button type="submit" form="inspection360Form" name="download" value="true" class="btn btn-light"><i class="bi bi-download"></i> Descargar</button>
+        }
         <button type="button" class="btn btn-light" id="inspection360Print"><i class="bi bi-file-earmark-pdf"></i> Imprimir / PDF</button>
     </div>
 </header>
@@ -221,7 +225,11 @@
         </div>
     </section>
     <p class="inspection360-reminder"><i class="bi bi-exclamation-triangle"></i> Revisa alrededor y debajo del equipo antes de ponerlo en movimiento.</p>
-    @if(canSave){<button class="btn btn-primary my-3" type="submit"><i class="bi bi-check-circle"></i> Guardar inspección</button>}
+    @if(canSave)
+    {
+        <button class="btn btn-primary my-3" type="submit"><i class="bi bi-check-circle"></i> Guardar inspección</button>
+        <button class="btn btn-outline-primary my-3 ms-2" type="submit" name="download" value="true"><i class="bi bi-download"></i> Descargar</button>
+    }
 </form>
 @if(ViewData["Inspection360History"] is List<HsInspection> history && history.Count > 0)
 {

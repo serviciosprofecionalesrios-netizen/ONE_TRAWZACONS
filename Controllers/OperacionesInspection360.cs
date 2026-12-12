@@ -62,7 +62,7 @@ public partial class OperacionesController
 
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(Inspection360Evidence.MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = Inspection360Evidence.MaxRequestBytes)]
-    public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken)
+    public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken, bool download = false)
     {
         if (!Inspection360Catalog.CanSave(User)) return Forbid();
         await LoadInspection360Masters(input, cancellationToken);
@@ -159,6 +159,6 @@ public partial class OperacionesController
         };
         _context.HsInspections.Add(record);
         await _context.SaveChangesAsync(cancellationToken);
-        return RedirectToAction(nameof(Inspeccion360), new { id = record.Id });
+        return RedirectToAction(download ? nameof(DescargarInspeccion360) : nameof(Inspeccion360), new { id = record.Id });
     }
 }
