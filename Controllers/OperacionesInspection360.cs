@@ -48,6 +48,18 @@ public partial class OperacionesController
         return View(input);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> DescargarInspeccion360(int id, CancellationToken cancellationToken)
+    {
+        var record = await _context.HsInspections.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == id && x.Category == "Inspección 360", cancellationToken);
+        if (record?.Inspection360Json is null) return NotFound();
+        var input = JsonSerializer.Deserialize<Inspection360Input>(record.Inspection360Json);
+        if (input is null) return NotFound();
+        return File(Inspection360PdfService.Generate(record, input, _environment.WebRootPath),
+            "application/pdf", $"Inspeccion360_{record.InspectionNumber}.pdf");
+    }
+
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(Inspection360Evidence.MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = Inspection360Evidence.MaxRequestBytes)]
     public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken)

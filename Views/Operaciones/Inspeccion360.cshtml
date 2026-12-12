@@ -13,6 +13,10 @@
     <div><h1><i class="bi bi-clipboard-check"></i> Inspección 360</h1><p>Registro de inspección diaria de equipo</p></div>
     <div class="d-flex gap-2 flex-wrap">
         <a asp-action="Inspeccion360" class="btn btn-light">Nueva inspección</a>
+        @if (record is not null)
+        {
+            <a asp-action="DescargarInspeccion360" asp-route-id="@record.Id" class="btn btn-light"><i class="bi bi-download"></i> Descargar</a>
+        }
         <button type="button" class="btn btn-light" id="inspection360Print"><i class="bi bi-file-earmark-pdf"></i> Imprimir / PDF</button>
     </div>
 </header>
