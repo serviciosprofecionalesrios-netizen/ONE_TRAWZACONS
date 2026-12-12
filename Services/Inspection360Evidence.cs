@@ -5,7 +5,19 @@ public static class Inspection360Evidence
     public const int MaxPhotoBytes = 5 * 1024 * 1024;
     public const int MaxRequestBytes = 26 * 1024 * 1024;
     public static readonly string[] Sites = ["El Limón", "La Libertad", "San Benito", "PC-TRAWZACONS"];
-    public static readonly string[] NamedInspectors = ["Roldan Zamora", "Leslie", "Walter David Zamora", "Eduardo Zamora"];
+    public static readonly string[] InspectorUserEmails =
+    [
+        "roldanzamora@trawzacons.com", "leslieantonioespinoza@trawzacons.com",
+        "Espinozaleslieantonioespinoza@trawzacons.com", "ezamora@trawzacons.com"
+    ];
+    public static bool IsNamedInspector(string fullName, string email)
+    {
+        if (InspectorUserEmails.Contains(email.Trim(), StringComparer.OrdinalIgnoreCase)) return true;
+        var name = OperationalMasterCatalog.Key("usuario", fullName).Split(' ', ':');
+        return name.Contains("LESLIE") || (name.Contains("ZAMORA") &&
+            (name.Contains("ROLDAN") || name.Contains("EDUARDO") ||
+             (name.Contains("WALTER") && name.Contains("DAVID"))));
+    }
     public static readonly string[] SiteUserEmails =
     [
         "coordinadorminalimon@trawzacons.com", "cordinadorminalimon@trawzacons.com",

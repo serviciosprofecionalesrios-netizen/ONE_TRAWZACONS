@@ -15,13 +15,14 @@ public partial class OperacionesController
         var users = await _context.Users.AsNoTracking().Where(x => x.IsActive)
             .Select(x => new { x.FullName, x.Email, x.Department }).ToListAsync(cancellationToken);
         input.InspectorOptions = users.Where(x =>
+                Inspection360Evidence.IsNamedInspector(x.FullName, x.Email) ||
                 Inspection360Evidence.SiteUserEmails.Contains(x.Email.Trim(), StringComparer.OrdinalIgnoreCase) ||
                 new[] { x.FullName, x.Department }.Any(value =>
                     value.Contains("Limón", StringComparison.OrdinalIgnoreCase) ||
                     value.Contains("Limon", StringComparison.OrdinalIgnoreCase) ||
                     value.Contains("Libertad", StringComparison.OrdinalIgnoreCase)))
             .Select(x => x.FullName.Trim()).Where(x => x.Length > 0)
-            .Concat(Inspection360Evidence.NamedInspectors).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(x => x).ToList();
     }
 
