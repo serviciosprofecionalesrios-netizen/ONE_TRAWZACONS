@@ -1,6 +1,14 @@
 (() => {
     'use strict';
     const data = JSON.parse(document.getElementById('inspection360Data').textContent);
+    const equipment = document.querySelector('select#EquipmentCode');
+    if (equipment) {
+        const updateHeadPlate = () => {
+            document.getElementById('HeadPlate').value = equipment.selectedOptions[0]?.dataset.plate ?? '';
+        };
+        equipment.addEventListener('change', updateHeadPlate);
+        updateHeadPlate();
+    }
     const checks = document.getElementById('inspection360Checks');
     const inputs = new Map();
     const failed = new Set(data.failed);

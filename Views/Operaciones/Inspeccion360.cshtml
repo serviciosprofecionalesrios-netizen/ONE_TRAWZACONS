@@ -22,10 +22,58 @@
     <section class="inspection360-card">
         <h2>Datos del equipo</h2>
         <div class="row g-3">
-            <div class="col-md-6 col-xl-3"><label asp-for="EquipmentCode" class="form-label">Inventario de cabezal</label><input asp-for="EquipmentCode" class="form-control" required readonly="@(record is not null)"/></div>
-            <div class="col-md-6 col-xl-3"><label asp-for="HeadPlate" class="form-label">Placa de cabezal</label><input asp-for="HeadPlate" class="form-control" required readonly="@(record is not null)"/></div>
-            <div class="col-md-6 col-xl-3"><label asp-for="TrailerCode" class="form-label">Inventario de góndola</label><input asp-for="TrailerCode" class="form-control" required readonly="@(record is not null)"/></div>
-            <div class="col-md-6 col-xl-3"><label asp-for="TrailerPlate" class="form-label">Placa de góndola</label><input asp-for="TrailerPlate" class="form-control" required readonly="@(record is not null)"/></div>
+            <div class="col-md-6 col-xl-3">
+                <label asp-for="EquipmentCode" class="form-label">Equipo</label>
+                @if (record is not null)
+                {
+                    <input asp-for="EquipmentCode" class="form-control" readonly/>
+                }
+                else
+                {
+                    <select asp-for="EquipmentCode" class="form-select" required>
+                        <option value="">Selecciona un equipo</option>
+                        @foreach (var equipment in Model.Masters.Where(x => x.Kind == "equipos").DistinctBy(x => x.Name))
+                        {
+                            <option value="@equipment.Name" data-plate="@equipment.Plate">@equipment.Name</option>
+                        }
+                    </select>
+                }
+            </div>
+            <div class="col-md-6 col-xl-3"><label asp-for="HeadPlate" class="form-label">Placa de cabezal</label><input asp-for="HeadPlate" class="form-control" required readonly/></div>
+            <div class="col-md-6 col-xl-3">
+                <label asp-for="TrailerPlate" class="form-label">Placa de góndola</label>
+                @if (record is not null)
+                {
+                    <input asp-for="TrailerPlate" class="form-control" readonly/>
+                }
+                else
+                {
+                    <select asp-for="TrailerPlate" class="form-select" required>
+                        <option value="">Selecciona una placa de góndola</option>
+                        @foreach (var plate in Model.Masters.Where(x => x.Kind == "gondolas").Select(x => string.IsNullOrWhiteSpace(x.Plate) ? x.Name : x.Plate).Distinct().OrderBy(x => x))
+                        {
+                            <option value="@plate">@plate</option>
+                        }
+                    </select>
+                }
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label asp-for="DriverName" class="form-label">Conductor</label>
+                @if (record is not null)
+                {
+                    <input asp-for="DriverName" class="form-control" readonly/>
+                }
+                else
+                {
+                    <select asp-for="DriverName" class="form-select" required>
+                        <option value="">Selecciona un conductor</option>
+                        @foreach (var driver in Model.Masters.Where(x => x.Kind == "conductores").DistinctBy(x => x.Name))
+                        {
+                            <option value="@driver.Name">@driver.Name</option>
+                        }
+                    </select>
+                }
+            </div>
             <div class="col-md-4"><label asp-for="Odometer" class="form-label">Odómetro</label><input asp-for="Odometer" type="number" min="0" step="0.01" required class="form-control" readonly="@(record is not null)"/></div>
             <div class="col-md-8"><label asp-for="Inspector" class="form-label">Nombre de quien verifica el equipo</label><input asp-for="Inspector" class="form-control" required readonly="@(record is not null)"/></div>
         </div>

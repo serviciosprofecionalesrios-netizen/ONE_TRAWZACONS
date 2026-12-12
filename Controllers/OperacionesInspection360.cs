@@ -7,6 +7,13 @@ using Microsoft.EntityFrameworkCore;
 namespace ITServiceDeskApp.Controllers;
 public partial class OperacionesController
 {
+    private async Task LoadInspection360Masters(Inspection360Input input, CancellationToken cancellationToken)
+    {
+        input.Masters = await _context.OperationalMasterRecords.AsNoTracking()
+            .Where(x => x.Kind == "equipos" || x.Kind == "gondolas" || x.Kind == "conductores")
+            .OrderBy(x => x.Name).ToListAsync(cancellationToken);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Inspeccion360(int? id, CancellationToken cancellationToken)
     {
@@ -21,13 +28,32 @@ public partial class OperacionesController
         ViewData["Inspection360History"] = await _context.HsInspections.AsNoTracking()
             .Where(x => x.Category == "Inspección 360")
             .OrderByDescending(x => x.CreatedAtUtc).Take(30).ToListAsync(cancellationToken);
-        return View(new Inspection360Input());
+        var input = new Inspection360Input();
+        await LoadInspection360Masters(input, cancellationToken);
+        return View(input);
     }
 
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(100_000)]
     public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken)
     {
         if (!Inspection360Catalog.CanSave(User)) return Forbid();
+        await LoadInspection360Masters(input, cancellationToken);
+        var equipment = input.Masters.FirstOrDefault(x => x.Kind == "equipos" && x.Name == input.EquipmentCode);
+        if (equipment is null)
+            ModelState.AddModelError(nameof(input.EquipmentCode), "Selecciona un equipo de los maestros.");
+        // Always use the master's plate, including when a client submits a different value.
+        input.HeadPlate = equipment?.Plate ?? "";
+        ModelState.Remove(nameof(input.HeadPlate));
+        if (string.IsNullOrWhiteSpace(input.HeadPlate))
+            ModelState.AddModelError(nameof(input.HeadPlate), "El equipo seleccionado no tiene placa registrada en los maestros.");
+        var trailer = input.Masters.FirstOrDefault(x => x.Kind == "gondolas" &&
+            (string.IsNullOrWhiteSpace(x.Plate) ? x.Name : x.Plate) == input.TrailerPlate);
+        if (trailer is null)
+            ModelState.AddModelError(nameof(input.TrailerPlate), "Selecciona una placa del maestro de góndolas.");
+        input.TrailerCode = trailer?.Name;
+        ModelState.Remove(nameof(input.TrailerCode));
+        if (!input.Masters.Any(x => x.Kind == "conductores" && x.Name == input.DriverName))
+            ModelState.AddModelError(nameof(input.DriverName), "Selecciona un conductor de los maestros.");
         if (!input.Odometer.HasValue) ModelState.AddModelError(nameof(input.Odometer), "Indica el odómetro.");
         var days = new[] { "L", "K", "M", "J", "V", "S", "D" };
         var dates = new List<DateTime>();
@@ -55,11 +81,14 @@ public partial class OperacionesController
             ModelState.AddModelError("", "La selección de requisitos no es válida.");
         if (!ModelState.IsValid) return View(input);
         input.FailedItems = input.FailedItems.Distinct().ToList();
+        // The JSON keeps the full master name; summary columns retain their existing limits.
+        var equipmentName = input.EquipmentCode.Trim();
         var record = new HsInspection
         {
             InspectionNumber = "360-" + Guid.NewGuid().ToString("N")[..20],
             InspectionDateUtc = DateTime.SpecifyKind(dates.Min().AddHours(6), DateTimeKind.Utc),
-            Site = "Operaciones", Area = input.EquipmentCode.Trim(), EquipmentCode = input.EquipmentCode.Trim(),
+            Site = "Operaciones", Area = equipmentName[..Math.Min(equipmentName.Length, 120)],
+            EquipmentCode = equipmentName[..Math.Min(equipmentName.Length, 80)],
             Inspector = input.Inspector.Trim(), Category = "Inspección 360",
             Status = input.FailedItems.Count > 0 ? "Requiere reparación" : "Completada",
             FindingsCount = input.FailedItems.Count, CriticalFindingsCount = input.FailedItems.Count,
