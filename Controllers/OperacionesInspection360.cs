@@ -12,6 +12,17 @@ public partial class OperacionesController
         input.Masters = await _context.OperationalMasterRecords.AsNoTracking()
             .Where(x => x.Kind == "equipos" || x.Kind == "gondolas" || x.Kind == "conductores")
             .OrderBy(x => x.Name).ToListAsync(cancellationToken);
+        var users = await _context.Users.AsNoTracking().Where(x => x.IsActive)
+            .Select(x => new { x.FullName, x.Email, x.Department }).ToListAsync(cancellationToken);
+        input.InspectorOptions = users.Where(x =>
+                Inspection360Evidence.SiteUserEmails.Contains(x.Email.Trim(), StringComparer.OrdinalIgnoreCase) ||
+                new[] { x.FullName, x.Department }.Any(value =>
+                    value.Contains("Limón", StringComparison.OrdinalIgnoreCase) ||
+                    value.Contains("Limon", StringComparison.OrdinalIgnoreCase) ||
+                    value.Contains("Libertad", StringComparison.OrdinalIgnoreCase)))
+            .Select(x => x.FullName.Trim()).Where(x => x.Length > 0)
+            .Concat(Inspection360Evidence.NamedInspectors).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(x => x).ToList();
     }
 
     [HttpGet]
@@ -27,17 +38,46 @@ public partial class OperacionesController
         }
         ViewData["Inspection360History"] = await _context.HsInspections.AsNoTracking()
             .Where(x => x.Category == "Inspección 360")
-            .OrderByDescending(x => x.CreatedAtUtc).Take(30).ToListAsync(cancellationToken);
+            .OrderByDescending(x => x.CreatedAtUtc).Take(30)
+            .Select(x => new HsInspection { Id = x.Id, InspectionNumber = x.InspectionNumber,
+                EquipmentCode = x.EquipmentCode, Inspector = x.Inspector, Status = x.Status })
+            .ToListAsync(cancellationToken);
         var input = new Inspection360Input();
         await LoadInspection360Masters(input, cancellationToken);
         return View(input);
     }
 
-    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(100_000)]
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(Inspection360Evidence.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = Inspection360Evidence.MaxRequestBytes)]
     public async Task<IActionResult> Inspeccion360(Inspection360Input input, CancellationToken cancellationToken)
     {
         if (!Inspection360Catalog.CanSave(User)) return Forbid();
         await LoadInspection360Masters(input, cancellationToken);
+        if (!Inspection360Evidence.Sites.Contains(input.Site))
+            ModelState.AddModelError(nameof(input.Site), "Selecciona uno de los sitios disponibles.");
+        if (!input.InspectorOptions.Contains(input.Inspector))
+            ModelState.AddModelError(nameof(input.Inspector), "Selecciona a quien verifica el equipo.");
+        var photoFiles = input.PhotoFiles.Selected();
+        input.Photos = [];
+        foreach (var slot in Inspection360Evidence.Slots)
+        {
+            if (!photoFiles.TryGetValue(slot.Key, out var photo)) continue;
+            if (photo.Length == 0 || photo.Length > Inspection360Evidence.MaxPhotoBytes)
+            {
+                ModelState.AddModelError(nameof(input.PhotoFiles), $"{slot.Label}: selecciona una foto de hasta 5 MB.");
+                continue;
+            }
+            await using var stream = photo.OpenReadStream();
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer, cancellationToken);
+            var bytes = buffer.ToArray();
+            var contentType = Inspection360Evidence.ContentType(bytes);
+            if (bytes.Length > Inspection360Evidence.MaxPhotoBytes || contentType is null)
+                ModelState.AddModelError(nameof(input.PhotoFiles), $"{slot.Label}: utiliza una imagen JPG, PNG o WEBP válida (hasta 5 MB).");
+            else
+                input.Photos.Add(new Inspection360Photo { Slot = slot.Key, ContentType = contentType,
+                    Base64 = Convert.ToBase64String(bytes) });
+        }
         var validCompany = input.Company is "EQUINOX" or "HOLCIM";
         var equipment = input.Masters.FirstOrDefault(x => x.Kind == "equipos" && x.Name == input.EquipmentCode &&
             validCompany && (x.CompanyClassification == input.Company || x.CompanyClassification == "HOLCIM/EQUINOX"));
@@ -81,7 +121,13 @@ public partial class OperacionesController
             ModelState.AddModelError("", "Los días del formulario no son válidos.");
         if (input.FailedItems.Count > 100 || input.FailedItems.Any(id => !Inspection360Catalog.ItemIds.Contains(id)))
             ModelState.AddModelError("", "La selección de requisitos no es válida.");
-        if (!ModelState.IsValid) return View(input);
+        if (!ModelState.IsValid)
+        {
+            input.Photos = [];
+            if (photoFiles.Count > 0)
+                ModelState.AddModelError(nameof(input.PhotoFiles), "Corrige los datos indicados y vuelve a seleccionar las fotos antes de guardar.");
+            return View(input);
+        }
         input.FailedItems = input.FailedItems.Distinct().ToList();
         // The JSON keeps the full master name; summary columns retain their existing limits.
         var equipmentName = input.EquipmentCode.Trim();
@@ -89,7 +135,7 @@ public partial class OperacionesController
         {
             InspectionNumber = "360-" + Guid.NewGuid().ToString("N")[..20],
             InspectionDateUtc = DateTime.SpecifyKind(dates.Min().AddHours(6), DateTimeKind.Utc),
-            Site = "Operaciones", Area = equipmentName[..Math.Min(equipmentName.Length, 120)],
+            Site = input.Site, Area = equipmentName[..Math.Min(equipmentName.Length, 120)],
             EquipmentCode = equipmentName[..Math.Min(equipmentName.Length, 80)],
             Inspector = input.Inspector.Trim(), Category = "Inspección 360",
             Status = input.FailedItems.Count > 0 ? "Requiere reparación" : "Completada",

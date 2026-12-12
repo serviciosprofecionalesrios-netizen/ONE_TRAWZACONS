@@ -17,7 +17,7 @@
     </div>
 </header>
 @if(record is not null){<div class="alert alert-success">@record.InspectionNumber · @record.Status · Guardada el @record.CreatedAtUtc.AddHours(-6).ToString("dd/MM/yyyy HH:mm")</div>}
-<form asp-action="Inspeccion360" method="post" id="inspection360Form">
+<form asp-action="Inspeccion360" method="post" enctype="multipart/form-data" id="inspection360Form">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
     <section class="inspection360-card">
         <h2>Datos del equipo</h2>
@@ -90,7 +90,40 @@
                 }
             </div>
             <div class="col-md-4"><label asp-for="Odometer" class="form-label">Odómetro</label><input asp-for="Odometer" type="number" min="0" step="0.01" required class="form-control" readonly="@(record is not null)"/></div>
-            <div class="col-md-8"><label asp-for="Inspector" class="form-label">Nombre de quien verifica el equipo</label><input asp-for="Inspector" class="form-control" required readonly="@(record is not null)"/></div>
+            <div class="col-md-4">
+                <label asp-for="Site" class="form-label">Sitio</label>
+                @if (record is not null)
+                {
+                    <input asp-for="Site" class="form-control" readonly placeholder="No registrado"/>
+                }
+                else
+                {
+                    <select asp-for="Site" class="form-select" required>
+                        <option value="">Selecciona un sitio</option>
+                        @foreach (var site in Inspection360Evidence.Sites)
+                        {
+                            <option value="@site">@site</option>
+                        }
+                    </select>
+                }
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Inspector" class="form-label">Nombre de quien verifica el equipo</label>
+                @if (record is not null)
+                {
+                    <input asp-for="Inspector" class="form-control" readonly/>
+                }
+                else
+                {
+                    <select asp-for="Inspector" class="form-select" required>
+                        <option value="">Selecciona quien verifica el equipo</option>
+                        @foreach (var inspector in Model.InspectorOptions)
+                        {
+                            <option value="@inspector">@inspector</option>
+                        }
+                    </select>
+                }
+            </div>
         </div>
     </section>
     <section class="inspection360-card">
@@ -148,6 +181,37 @@
                     <input id="date-@day.Item1" type="date" name="Dates[@day.Item1]" value="@Model.Dates.GetValueOrDefault(day.Item1)" class="form-control form-control-sm mb-2" readonly="@(record is not null)"/>
                     <label class="form-label small" for="signature-@day.Item1">Firma · nombre</label>
                     <textarea id="signature-@day.Item1" name="Signatures[@day.Item1]" maxlength="120" rows="2" class="form-control form-control-sm" readonly="@(record is not null)">@Model.Signatures.GetValueOrDefault(day.Item1)</textarea>
+                </div>
+            }
+        </div>
+    </section>
+    <section class="inspection360-card">
+        <h2>Evidencias fotográficas</h2>
+        @if (record is null)
+        {
+            <p class="small text-muted">Puedes adjuntar una foto por panel en formato JPG, PNG o WEBP, de hasta 5 MB.</p>
+        }
+        <div class="inspection360-evidence-grid">
+            @foreach (var slot in Inspection360Evidence.Slots)
+            {
+                var photo = Model.Photos.FirstOrDefault(x => x.Slot == slot.Key);
+                <div class="inspection360-evidence-panel">
+                    <h3><label for="photo-@slot.Key">@slot.Label</label></h3>
+                    <img class="inspection360-evidence-preview" id="preview-@slot.Key"
+                         src="@(photo is null ? null : $"data:{photo.ContentType};base64,{photo.Base64}")"
+                         alt="@slot.Label" hidden="@(photo is null)"/>
+                    @if (record is null && canSave)
+                    {
+                        <input type="file" id="photo-@slot.Key" name="PhotoFiles.@slot.Key"
+                               accept="image/jpeg,image/png,image/webp" class="form-control"
+                               data-evidence-preview="preview-@slot.Key" aria-describedby="photo-error-@slot.Key"/>
+                        <p id="photo-error-@slot.Key" class="text-danger small mb-0" role="alert" data-photo-error></p>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-clear-photo="photo-@slot.Key" hidden>Quitar foto</button>
+                    }
+                    else if (photo is null)
+                    {
+                        <p class="small text-muted">Sin foto registrada.</p>
+                    }
                 </div>
             }
         </div>

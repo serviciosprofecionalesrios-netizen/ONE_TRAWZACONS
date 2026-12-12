@@ -1,6 +1,36 @@
 (() => {
     'use strict';
     const data = JSON.parse(document.getElementById('inspection360Data').textContent);
+    document.querySelectorAll('input[data-evidence-preview]').forEach(input => {
+        const panel = input.closest('.inspection360-evidence-panel');
+        const preview = document.getElementById(input.dataset.evidencePreview);
+        const error = panel.querySelector('[data-photo-error]');
+        const clear = panel.querySelector('[data-clear-photo]');
+        let previewUrl;
+        const reset = () => {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = undefined;
+            preview.removeAttribute('src');
+            preview.hidden = true;
+            clear.hidden = true;
+            error.textContent = '';
+        };
+        input.addEventListener('change', () => {
+            reset();
+            const file = input.files[0];
+            if (!file) return;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                input.value = '';
+                error.textContent = 'Selecciona una foto JPG, PNG o WEBP de hasta 5 MB.';
+                return;
+            }
+            previewUrl = URL.createObjectURL(file);
+            preview.src = previewUrl;
+            preview.hidden = false;
+            clear.hidden = false;
+        });
+        clear.addEventListener('click', () => { input.value = ''; reset(); });
+    });
     const equipment = document.querySelector('select#EquipmentCode');
     if (equipment) {
         const company = document.getElementById('Company');
