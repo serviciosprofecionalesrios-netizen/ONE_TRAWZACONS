@@ -23,6 +23,21 @@
         <h2>Datos del equipo</h2>
         <div class="row g-3">
             <div class="col-md-6 col-xl-3">
+                <label asp-for="Company" class="form-label">Empresa</label>
+                @if (record is not null)
+                {
+                    <input asp-for="Company" class="form-control" readonly placeholder="No registrada"/>
+                }
+                else
+                {
+                    <select asp-for="Company" class="form-select" required>
+                        <option value="">Selecciona una empresa</option>
+                        <option value="EQUINOX">EQUINOX</option>
+                        <option value="HOLCIM">HOLCIM</option>
+                    </select>
+                }
+            </div>
+            <div class="col-md-6 col-xl-3">
                 <label asp-for="EquipmentCode" class="form-label">Equipo</label>
                 @if (record is not null)
                 {
@@ -32,9 +47,9 @@
                 {
                     <select asp-for="EquipmentCode" class="form-select" required>
                         <option value="">Selecciona un equipo</option>
-                        @foreach (var equipment in Model.Masters.Where(x => x.Kind == "equipos").DistinctBy(x => x.Name))
+                        @foreach (var equipment in Model.Masters.Where(x => x.Kind == "equipos").DistinctBy(x => new { x.Name, x.Plate, x.CompanyClassification }))
                         {
-                            <option value="@equipment.Name" data-plate="@equipment.Plate">@equipment.Name</option>
+                            <option value="@equipment.Name" data-plate="@equipment.Plate" data-company="@equipment.CompanyClassification">@equipment.Name</option>
                         }
                     </select>
                 }

@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 namespace ITServiceDeskApp.ViewModels.Operaciones;
 public sealed class Inspection360Input
 {
+    [Required(ErrorMessage = "Selecciona una empresa.")]
+    [RegularExpression("^(EQUINOX|HOLCIM)$", ErrorMessage = "Selecciona EQUINOX o HOLCIM.")]
+    public string Company { get; set; } = "";
     [Required, StringLength(160)] public string EquipmentCode { get; set; } = "";
     [Required, StringLength(80)] public string HeadPlate { get; set; } = "";
     [StringLength(160)] public string? TrailerCode { get; set; }

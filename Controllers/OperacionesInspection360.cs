@@ -38,9 +38,11 @@ public partial class OperacionesController
     {
         if (!Inspection360Catalog.CanSave(User)) return Forbid();
         await LoadInspection360Masters(input, cancellationToken);
-        var equipment = input.Masters.FirstOrDefault(x => x.Kind == "equipos" && x.Name == input.EquipmentCode);
+        var validCompany = input.Company is "EQUINOX" or "HOLCIM";
+        var equipment = input.Masters.FirstOrDefault(x => x.Kind == "equipos" && x.Name == input.EquipmentCode &&
+            validCompany && (x.CompanyClassification == input.Company || x.CompanyClassification == "HOLCIM/EQUINOX"));
         if (equipment is null)
-            ModelState.AddModelError(nameof(input.EquipmentCode), "Selecciona un equipo de los maestros.");
+            ModelState.AddModelError(nameof(input.EquipmentCode), "Selecciona un equipo de la empresa elegida.");
         // Always use the master's plate, including when a client submits a different value.
         input.HeadPlate = equipment?.Plate ?? "";
         ModelState.Remove(nameof(input.HeadPlate));

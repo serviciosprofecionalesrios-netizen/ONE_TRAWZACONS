@@ -3,11 +3,27 @@
     const data = JSON.parse(document.getElementById('inspection360Data').textContent);
     const equipment = document.querySelector('select#EquipmentCode');
     if (equipment) {
+        const company = document.getElementById('Company');
+        const equipmentOptions = Array.from(equipment.options).filter(option => option.value);
         const updateHeadPlate = () => {
             document.getElementById('HeadPlate').value = equipment.selectedOptions[0]?.dataset.plate ?? '';
         };
+        const filterEquipment = (keepSelection = false) => {
+            const selected = keepSelection ? equipment.value : '';
+            const options = equipmentOptions.filter(option => company.value &&
+                (option.dataset.company === company.value || option.dataset.company === 'HOLCIM/EQUINOX'));
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = !company.value ? 'Selecciona primero una empresa' :
+                options.length ? 'Selecciona un equipo' : 'No hay equipos para esta empresa';
+            equipment.replaceChildren(placeholder, ...options);
+            equipment.disabled = !company.value || options.length === 0;
+            equipment.value = options.some(option => option.value === selected) ? selected : '';
+            updateHeadPlate();
+        };
+        company.addEventListener('change', () => filterEquipment());
         equipment.addEventListener('change', updateHeadPlate);
-        updateHeadPlate();
+        filterEquipment(true);
     }
     const checks = document.getElementById('inspection360Checks');
     const inputs = new Map();
