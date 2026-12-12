@@ -5,7 +5,6 @@
     const inputs = new Map();
     const failed = new Set(data.failed);
     const status = document.getElementById('inspection360Status');
-    const dialog = document.getElementById('inspection360Options');
     const picker = document.getElementById('inspection360RegionPicker');
     const ids = (zone, indexes) => indexes.map(index => zone + '-' + index);
     const all = zoneId => data.zones.find(zone => zone.Id === zoneId).Items.map((_, index) => zoneId + '-' + index);
@@ -24,34 +23,54 @@
     ];
     const labels = new Map(data.zones.flatMap(zone =>
         zone.Items.map((item, index) => [zone.Id + '-' + index, item])));
-    const weeklyY = [24,25.65,27.3,30.55,32.2,33.85,37.1,38.75];
-    const eppY = [25.4,27.05,28.7,30.35,32,35.25];
-    const itemY = { 1: [50.1,52,55.6,57.4,59.3], 6: [71.9,75.5,77.4,79.2,81.1,83,84.8,86.7] };
+    const contexts = new Map(data.zones.flatMap(zone =>
+        zone.Items.map((item, index) => [zone.Id + '-' + index, zone.Name + ' · ' + item])));
+    labels.set('10-0', 'Detecta situaciones inusuales en el equipo');
+    contexts.set('10-0', labels.get('10-0'));
     function update() {
         status.textContent = failed.size ? failed.size + ' requisito(s) no cumplen. Debe reparar antes de operar.' : 'Sin requisitos marcados con X.';
         document.querySelectorAll('[data-region]').forEach(point => {
             const region = regions.find(region => region.id === Number(point.dataset.region));
-            point.classList.toggle('has-failure', region.items.some(id => failed.has(id)));
+            const count = region.items.filter(id => failed.has(id)).length;
+            point.classList.toggle('has-failure', count > 0);
+            point.dataset.findings = count > 0 ? '× ' + count : '';
         });
+        document.querySelectorAll('[data-region-count]').forEach(badge => {
+            const region = regions.find(region => region.id === Number(badge.dataset.regionCount));
+            const count = region.items.filter(id => failed.has(id)).length;
+            badge.textContent = count > 0 ? String(count) : '';
+        });
+        document.querySelectorAll('input[data-check-id]').forEach(box => {
+            box.checked = failed.has(box.dataset.checkId);
+        });
+        const summary = document.getElementById('inspection360Findings');
+        summary.replaceChildren();
+        if (failed.size === 0) {
+            summary.textContent = 'Sin requisitos marcados.';
+        } else {
+            const list = document.createElement('ul');
+            for (const id of failed) {
+                const item = document.createElement('li');
+                item.textContent = '× ' + contexts.get(id);
+                list.append(item);
+            }
+            summary.append(list);
+        }
     }
-    function addCheck(id, label, x, y) {
+    function addCheck(id) {
         const check = document.createElement('input');
         check.type = 'checkbox'; check.name = 'FailedItems'; check.value = id;
-        check.className = 'inspection360-check';
-        check.style.left = x + '%'; check.style.top = y + '%';
-        check.setAttribute('aria-label', 'No cumple · ' + label);
-        check.title = label; check.checked = failed.has(id); check.disabled = data.readOnly;
+        check.checked = failed.has(id); check.disabled = data.readOnly;
         check.addEventListener('change', () => {
             if (check.checked) failed.add(id); else failed.delete(id);
-            update(); showRegion(selected);
+            update();
         });
         checks.append(check); inputs.set(id, check);
     }
     for (const zone of data.zones) {
-        zone.Items.forEach((item, index) => addCheck(zone.Id + '-' + index, zone.Name + ' · ' + item,
-            zone.X, zone.Id === 8 ? weeklyY[index] : zone.Id === 9 ? eppY[index] : itemY[zone.Id]?.[index] ?? zone.Y + index * zone.Step));
+        zone.Items.forEach((item, index) => addCheck(zone.Id + '-' + index));
     }
-    addCheck('10-0', 'Detecta situaciones inusuales en el equipo', 5.6, 92.5);
+    addCheck('10-0');
     let selected = 1;
     function showRegion(id) {
         selected = Number(id);
@@ -62,10 +81,18 @@
         region.items.forEach(id => {
             const original = inputs.get(id);
             const label = document.createElement('label');
+            label.title = contexts.get(id);
             const box = document.createElement('input');
             box.type = 'checkbox'; box.checked = original.checked; box.disabled = data.readOnly;
+            box.className = 'inspection360-x';
+            box.dataset.checkId = id;
             box.addEventListener('change', () => { original.checked = box.checked; original.dispatchEvent(new Event('change')); });
             label.append(box, document.createTextNode(labels.get(id))); panel.append(label);
+        });
+        document.querySelectorAll('[data-region]').forEach(button => {
+            const active = Number(button.dataset.region) === selected;
+            button.classList.toggle('is-selected', active);
+            button.setAttribute('aria-pressed', String(active));
         });
     }
     for (const region of regions) {
@@ -75,13 +102,13 @@
     }
     document.querySelectorAll('[data-region]').forEach(button => button.addEventListener('click', () => {
         showRegion(button.dataset.region);
-        dialog.showModal();
     }));
     picker.addEventListener('change', () => showRegion(picker.value));
-    document.getElementById('inspection360Close').addEventListener('click', () => dialog.close());
-    document.getElementById('inspection360Print').addEventListener('click', () => {
-        if (dialog.open) dialog.close();
-        window.print();
-    });
+    document.querySelectorAll('input[data-check-id]').forEach(box => box.addEventListener('change', () => {
+        const original = inputs.get(box.dataset.checkId);
+        original.checked = box.checked;
+        original.dispatchEvent(new Event('change'));
+    }));
+    document.getElementById('inspection360Print').addEventListener('click', () => window.print());
     showRegion(1); update();
 })();

@@ -1,52 +1,49 @@
-.inspection360-scroll { overflow: auto; background: #eef2f7; padding: 12px; }
-.inspection360-paper { position: relative; width: 100%; min-width: 1150px; aspect-ratio: 1800 / 1392; background: white; margin: auto; }
-.inspection360-original { display: block; width: 100%; height: 100%; }
-.inspection360-logo { position: absolute; left: 3.4%; top: 3.5%; width: 12.2%; height: 13.6%; background: #fff; display: grid; place-items: center; }
-.inspection360-logo img { width: 94%; height: auto; }
-.inspection360-heading-mask { position: absolute; width: 2%; height: 2.4%; background: white; }
-.inspection360-field { position: absolute; border: 0; border-bottom: 1px solid #aaa; background: #edf4ffb3; font-size: clamp(10px, .85vw, 16px); padding: 1px; color: #12365c; min-width: 0; border-radius: 0; }
-.inspection360-field:focus { outline: 2px solid #225be6; background: #fff; }
-.inspection360-observations { resize: none; line-height: 1.7; }
-.inspection360-date { font-size: 10px; padding: 0; }
-.inspection360-check { position: absolute; appearance: none; width: 1%; height: 1.3%; margin: 0; border: 1px solid #789; background: #fff; cursor: pointer; }
-.inspection360-check:checked { background: #fee2e2; border-color: #dc2626; }
-.inspection360-check:checked:after { content: "×"; color: #b91c1c; font: bold 16px Arial; display: grid; place-items: center; line-height: 1; }
-.inspection360-check:focus-visible { outline: 3px solid #2563eb; }
-.inspection360-integrated-sketch {
-    position: absolute;
-    left: 16.8%;
-    top: 41%;
-    width: 43.5%;
-    height: 26.3%;
-    background: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.inspection360-map { position: relative; width: 86%; }
-.inspection360-map > img { display: block; width: 100%; height: auto; }
-.inspection360-region { position: absolute; height: 7%; border: 2px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; }
-.inspection360-region:hover,
-.inspection360-region:focus-visible { outline: 3px solid #225be6; background: #225be61a; }
-.inspection360-region.has-failure { outline: 3px solid #dc2626; background: #dc26261a; }
-.inspection360-help { color: #991b1b; }
-.inspection360-options { width: min(640px, 92vw); max-height: 80vh; overflow-y: auto; border: 1px solid #b7c6db; border-radius: 12px; padding: 24px; box-shadow: 0 12px 40px #102c5340; }
-.inspection360-options::backdrop { background: #102c5380; }
-#inspection360Items label { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee; }
-#inspection360Items input { flex-shrink: 0; }
+.inspection360-header { display:flex; justify-content:space-between; align-items:center; gap:20px; flex-wrap:wrap; padding:24px; margin-bottom:20px; color:#fff; background:linear-gradient(110deg,#132e59,#245be0); border-left:5px solid #ffc329; border-radius:16px; }
+.inspection360-header h1 { font-size:1.8rem; margin:0 0 8px; font-weight:750; }
+.inspection360-header h1 i { color:#ffd45a; margin-right:10px; }
+.inspection360-header p { margin:0; }
+.inspection360-print-brand { display:none; }
+.inspection360-card { background:white; border:1px solid #dce5f2; border-radius:14px; padding:22px; margin-bottom:18px; box-shadow:0 3px 10px #18395e06; }
+.inspection360-card h2 { font-size:1.05rem; font-weight:750; color:#17365f; margin-bottom:18px; }
+.inspection360-card h3 { font-size:.95rem; font-weight:700; color:#17365f; }
+.inspection360-workspace { display:grid; grid-template-columns:minmax(0,1.8fr) minmax(290px,1fr); gap:22px; align-items:start; }
+.inspection360-map { position:relative; border:1px solid #e1e8f2; border-radius:12px; overflow:visible; background:#f8fafc; }
+.inspection360-map > img { display:block; width:100%; height:auto; border-radius:12px; }
+.inspection360-region { position:absolute; height:7%; border:2px solid transparent; border-radius:8px; background:transparent; cursor:pointer; }
+.inspection360-region:hover, .inspection360-region:focus-visible, .inspection360-region.is-selected { outline:3px solid #245be0; background:#245be020; }
+.inspection360-region.has-failure { outline:3px solid #dc2626; background:#dc262620; }
+.inspection360-region.has-failure:after { content:attr(data-findings); position:absolute; top:-15px; right:-12px; border-radius:12px; padding:2px 7px; color:white; background:#dc2626; font-size:13px; font-weight:750; white-space:nowrap; }
+.inspection360-zone-nav { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+.inspection360-zone-nav button.is-selected { background:#15365c; color:#fff; border-color:#15365c; }
+.inspection360-zone-nav button.has-failure { border-color:#dc2626; }
+.inspection360-zone-nav span:not(:empty) { background:#dc2626; color:#fff; border-radius:12px; padding:1px 6px; margin-left:4px; }
+.inspection360-options { background:#f7faff; border:1px solid #dbe6f5; border-radius:12px; padding:18px; max-height:650px; overflow:auto; }
+#inspection360Items label, .inspection360-check-row { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid #e2e8f0; cursor:pointer; font-size:.9rem; }
+.inspection360-x { appearance:none; flex-shrink:0; width:23px; height:23px; border:1.5px solid #9cadc4; border-radius:5px; background:white; cursor:pointer; margin:0; }
+.inspection360-x:checked { border-color:#dc2626; background:#fee2e2; }
+.inspection360-x:checked:after { content:"×"; display:grid; place-items:center; color:#b91c1c; font:bold 24px/20px Arial; }
+.inspection360-x:focus-visible { outline:3px solid #245be0; outline-offset:2px; }
+.inspection360-x:disabled { cursor:default; }
+.inspection360-status { color:#17365f; font-weight:650; font-size:.85rem; }
+.inspection360-findings { border-top:1px solid #e3eaf3; padding-top:18px; }
+#inspection360Findings ul { margin:0; padding-left:22px; }
+#inspection360Findings li { padding:5px 0; color:#991b1b; font-size:.9rem; }
+.inspection360-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; }
+.inspection360-week > div { background:#f7faff; border:1px solid #dce5f2; border-radius:10px; padding:12px; }
+.inspection360-week h3 { margin-bottom:15px; }
+.inspection360-reminder { color:#8b271b; background:#fff6ed; border:1px solid #ffdbc3; border-radius:10px; padding:14px; }
+@media(max-width:1100px) { .inspection360-workspace { grid-template-columns:1fr; } .inspection360-options { max-height:none; } .inspection360-week { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { .inspection360-header,.inspection360-card { padding:16px; } .inspection360-header h1 { font-size:1.4rem; } .inspection360-week { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media print {
-    @page { size: A4 landscape; margin: 0; }
-    body { background: white !important; }
-    body > * { box-shadow: none !important; }
-    nav, header, footer, .navbar, .inspection360-help, .inspection360-options,
-    #inspection360Status, #inspection360Form > button, .alert,
-    .card:not(#inspection360Form .card) { display: none !important; }
-    .container, .container-fluid, main { padding: 0 !important; margin: 0 !important; max-width: none !important; }
-    .inspection360-scroll { padding: 0; overflow: visible; background: white; }
-    .inspection360-paper { min-width: 0; width: 271.55mm; height: 210mm; page-break-inside: avoid; }
-    .inspection360-field { background: transparent; font-size: 10px; border: 0; }
-    .inspection360-date { font-size: 7px; }
-    input::-webkit-calendar-picker-indicator { display: none; }
-    .inspection360-region { display: none; }
-    .inspection360-logo, .inspection360-check:checked { print-color-adjust: exact; }
+    @page { size:A4; margin:12mm; }
+    nav,.navbar,footer,.inspection360-header .btn,#inspection360Form > button,.inspection360-zone-nav,.inspection360-options,.inspection360-region { display:none!important; }
+    .inspection360-header { background:none; color:#15365c; border-color:#15365c; padding:8px; }
+    .inspection360-print-brand { display:block; width:38mm; height:auto; }
+    .inspection360-card { box-shadow:none; break-inside:avoid; padding:12px; }
+    .inspection360-workspace { display:block; }
+    .inspection360-map { max-width:150mm; margin:auto; }
+    .inspection360-region.has-failure { display:block!important; print-color-adjust:exact; }
+    .inspection360-week { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    textarea,input { color:#111!important; background:white!important; }
+    #inspection360Form ~ section { display:none; }
 }

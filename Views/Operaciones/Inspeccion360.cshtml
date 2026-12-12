@@ -8,68 +8,93 @@
     var canSave = record is null && Inspection360Catalog.CanSave(User);
 }
 <link rel="stylesheet" href="~/css/inspection360.css" asp-append-version="true"/>
-<header class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
-    <h1 class="h3"><i class="bi bi-clipboard-check"></i> Inspección 360</h1>
-    <div class="d-flex gap-2">
-        <a asp-action="Inspeccion360" class="btn btn-outline-primary">Nueva inspección</a>
-        <button type="button" class="btn btn-outline-primary" id="inspection360Print">Imprimir / PDF</button>
+<header class="inspection360-header">
+    <img class="inspection360-print-brand" src="~/images/logo-trawzacons.png" alt="TRAWZACONS"/>
+    <div><h1><i class="bi bi-clipboard-check"></i> Inspección 360</h1><p>Registro de inspección diaria de equipo</p></div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Inspeccion360" class="btn btn-light">Nueva inspección</a>
+        <button type="button" class="btn btn-light" id="inspection360Print"><i class="bi bi-file-earmark-pdf"></i> Imprimir / PDF</button>
     </div>
 </header>
 @if(record is not null){<div class="alert alert-success">@record.InspectionNumber · @record.Status · Guardada el @record.CreatedAtUtc.AddHours(-6).ToString("dd/MM/yyyy HH:mm")</div>}
 <form asp-action="Inspeccion360" method="post" id="inspection360Form">
     <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-    <p class="inspection360-help">Marca con una X los requisitos que no cumplen. Debe reparar antes de operar. Selecciona una zona del croquis para revisar sus requisitos.</p>
-    <div class="inspection360-scroll">
-        <div class="inspection360-paper" id="inspection360Paper">
-            <img src="~/img/vehicle-inspection/inspeccion-360-formulario.png" class="inspection360-original" alt="Registro de Inspección Diaria de Equipo"/>
-            <div class="inspection360-logo"><img src="~/images/logo-trawzacons.png" alt="TRAWZACONS"/></div>
-            @foreach (var heading in new[]{(3.2,18.6),(3.3,30.7),(2.1,43.3),(28.2,18.8),(53.1,19.0),(27.0,68.8),(3.1,65.1)})
-            {
-                <span class="inspection360-heading-mask" aria-hidden="true" style="left:@(heading.Item1.ToString(System.Globalization.CultureInfo.InvariantCulture))%;top:@(heading.Item2.ToString(System.Globalization.CultureInfo.InvariantCulture))%"></span>
-            }
-            <div class="inspection360-integrated-sketch">
+    <section class="inspection360-card">
+        <h2>Datos del equipo</h2>
+        <div class="row g-3">
+            <div class="col-md-6 col-xl-3"><label asp-for="EquipmentCode" class="form-label">Inventario de cabezal</label><input asp-for="EquipmentCode" class="form-control" required readonly="@(record is not null)"/></div>
+            <div class="col-md-6 col-xl-3"><label asp-for="HeadPlate" class="form-label">Placa de cabezal</label><input asp-for="HeadPlate" class="form-control" required readonly="@(record is not null)"/></div>
+            <div class="col-md-6 col-xl-3"><label asp-for="TrailerCode" class="form-label">Inventario de góndola</label><input asp-for="TrailerCode" class="form-control" required readonly="@(record is not null)"/></div>
+            <div class="col-md-6 col-xl-3"><label asp-for="TrailerPlate" class="form-label">Placa de góndola</label><input asp-for="TrailerPlate" class="form-control" required readonly="@(record is not null)"/></div>
+            <div class="col-md-4"><label asp-for="Odometer" class="form-label">Odómetro</label><input asp-for="Odometer" type="number" min="0" step="0.01" required class="form-control" readonly="@(record is not null)"/></div>
+            <div class="col-md-8"><label asp-for="Inspector" class="form-label">Nombre de quien verifica el equipo</label><input asp-for="Inspector" class="form-control" required readonly="@(record is not null)"/></div>
+        </div>
+    </section>
+    <section class="inspection360-card">
+        <div class="d-flex justify-content-between flex-wrap gap-2 mb-3">
+            <h2 class="mb-0">Revisión del equipo</h2>
+            <div id="inspection360Status" class="inspection360-status" role="status" aria-live="polite"></div>
+        </div>
+        <p class="text-muted small">Toca una zona del croquis y marca con X los requisitos que no cumplen. Debe reparar antes de operar.</p>
+        <div class="inspection360-workspace">
+            <div>
                 <div class="inspection360-map">
-                    <img src="~/img/vehicle-inspection/croquis-camion-volquete-3d.png" alt="Croquis integrado del camión. Selecciona una zona para revisar sus requisitos."/>
+                    <img src="~/img/vehicle-inspection/croquis-camion-volquete-3d.png" alt="Camión con zonas seleccionables para la inspección"/>
                     @foreach (var region in new[]{(1,"Cabina",17.5,20.0,10.5),(2,"Motor",0.7,36.5,8.5),(3,"Lado izquierdo",40.7,7.0,14.5),(4,"Lado derecho",40.3,86.3,15.0),(5,"Chasis",35.8,25.8,11.0),(6,"Hidráulico",50.1,20.3,11.0),(7,"Tolva",68.8,20.3,9.7),(8,"Parte trasera",86.5,24.7,12.0)})
                     {
                         <button type="button" class="inspection360-region" style="left:@(region.Item3.ToString(System.Globalization.CultureInfo.InvariantCulture))%;top:@(region.Item4.ToString(System.Globalization.CultureInfo.InvariantCulture))%;width:@(region.Item5.ToString(System.Globalization.CultureInfo.InvariantCulture))%" data-region="@region.Item1" aria-label="Revisar @region.Item2" title="Revisar @region.Item2"></button>
                     }
                 </div>
+                <div class="inspection360-zone-nav">
+                    @foreach(var region in new[]{(1,"Cabina"),(2,"Motor"),(3,"Lado izquierdo"),(4,"Lado derecho"),(5,"Chasis"),(6,"Hidráulico"),(7,"Tolva"),(8,"Parte trasera"),(9,"Revisión semanal"),(10,"EPP")})
+                    {
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-region="@region.Item1">@region.Item2 <span data-region-count="@region.Item1"></span></button>
+                    }
+                </div>
             </div>
-            <input asp-for="EquipmentCode" class="inspection360-field" style="left:32%;top:7%;width:6.4%;height:1.9%" aria-label="Inventario de cabezal" readonly="@(record is not null)"/>
-            <input asp-for="HeadPlate" class="inspection360-field" style="left:39.5%;top:7%;width:9%;height:1.9%" aria-label="Placa de cabezal" readonly="@(record is not null)"/>
-            <input asp-for="TrailerCode" class="inspection360-field" style="left:32%;top:10%;width:6.4%;height:1.9%" aria-label="Inventario de góndola" readonly="@(record is not null)"/>
-            <input asp-for="TrailerPlate" class="inspection360-field" style="left:39.5%;top:10%;width:9%;height:1.9%" aria-label="Placa de góndola" readonly="@(record is not null)"/>
-            <input asp-for="Odometer" type="number" min="0" step="0.01" required class="inspection360-field" style="left:23%;top:12.8%;width:16%;height:1.8%" aria-label="Odómetro" readonly="@(record is not null)"/>
-            <input asp-for="Inspector" class="inspection360-field" style="left:64.5%;top:45.7%;width:30%;height:1.8%" aria-label="Nombre de quien verifica el equipo" readonly="@(record is not null)"/>
-            <textarea asp-for="Observations" class="inspection360-field inspection360-observations" style="left:52%;top:76%;width:43%;height:10.5%" aria-label="Observaciones" readonly="@(record is not null)"></textarea>
-            <input asp-for="UnusualSituation" class="inspection360-field" style="left:27.5%;top:92.1%;width:12.5%;height:1.6%" aria-label="Situaciones inusuales en el equipo" readonly="@(record is not null)"/>
-            <div id="inspection360Checks"></div>
-            @for (var i = 0; i < 7; i++)
+            <aside class="inspection360-options" aria-labelledby="inspection360Zone">
+                <label for="inspection360RegionPicker" class="form-label small">Zona o revisión</label>
+                <select class="form-select mb-3" id="inspection360RegionPicker"></select>
+                <h3 id="inspection360Zone"></h3>
+                <div id="inspection360Items"></div>
+            </aside>
+        </div>
+        <div id="inspection360Checks" hidden></div>
+        <div class="inspection360-findings mt-3">
+            <h3>Requisitos marcados con X</h3>
+            <div id="inspection360Findings"></div>
+        </div>
+    </section>
+    <section class="inspection360-card">
+        <h2>Observaciones</h2>
+        <label asp-for="Observations" class="form-label">Observaciones de la inspección</label>
+        <textarea asp-for="Observations" class="form-control mb-3" rows="3" maxlength="2000" readonly="@(record is not null)"></textarea>
+        <label class="inspection360-check-row"><input type="checkbox" class="inspection360-x" data-check-id="10-0" disabled="@(!canSave)"/>Detecta situaciones inusuales en el equipo</label>
+        <label asp-for="UnusualSituation" class="form-label">Describe la situación</label>
+        <input asp-for="UnusualSituation" class="form-control" maxlength="500" readonly="@(record is not null)"/>
+    </section>
+    <section class="inspection360-card">
+        <h2>Registro semanal</h2>
+        <p class="small text-muted">Confirma la inspección con la fecha y el nombre de quien firma. La revisión semanal se realiza el primer día laboral.</p>
+        <div class="inspection360-week">
+            @foreach(var day in new[]{("L","Lunes"),("K","Martes"),("M","Miércoles"),("J","Jueves"),("V","Viernes"),("S","Sábado"),("D","Domingo")})
             {
-                var day = new[] { "L", "K", "M", "J", "V", "S", "D" }[i];
-                var left = (67.2 + i * 4.78).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
-                <input type="date" name="Dates[@day]" value="@Model.Dates.GetValueOrDefault(day)" class="inspection360-field inspection360-date" style="left:@left;top:57.7%;width:4.7%;height:4.6%" aria-label="Fecha @day" readonly="@(record is not null)"/>
-                <textarea name="Signatures[@day]" maxlength="120" class="inspection360-field" style="left:@left;top:62.7%;width:4.7%;height:7%;resize:none" aria-label="Firma @day · nombre de quien firma" readonly="@(record is not null)">@Model.Signatures.GetValueOrDefault(day)</textarea>
+                <div>
+                    <h3>@day.Item2</h3>
+                    <label class="form-label small" for="date-@day.Item1">Fecha</label>
+                    <input id="date-@day.Item1" type="date" name="Dates[@day.Item1]" value="@Model.Dates.GetValueOrDefault(day.Item1)" class="form-control form-control-sm mb-2" readonly="@(record is not null)"/>
+                    <label class="form-label small" for="signature-@day.Item1">Firma · nombre</label>
+                    <textarea id="signature-@day.Item1" name="Signatures[@day.Item1]" maxlength="120" rows="2" class="form-control form-control-sm" readonly="@(record is not null)">@Model.Signatures.GetValueOrDefault(day.Item1)</textarea>
+                </div>
             }
         </div>
-    </div>
-    <dialog class="inspection360-options" id="inspection360Options" aria-labelledby="inspection360Zone">
-        <div class="d-flex justify-content-between gap-3 align-items-center">
-            <h2 id="inspection360Zone" class="h5 mb-0"></h2>
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="inspection360Close">Cerrar</button>
-        </div>
-        <p class="small text-muted mt-2">Marca los requisitos que no cumplen. Los cambios se reflejan en las casillas de la hoja.</p>
-        <label class="form-label" for="inspection360RegionPicker">Zona del equipo</label>
-        <select class="form-select mb-3" id="inspection360RegionPicker"></select>
-        <div id="inspection360Items"></div>
-    </dialog>
-    @if(canSave){<button class="btn btn-primary my-3" type="submit">Guardar inspección</button>}
-    <div id="inspection360Status" class="my-2" role="status"></div>
+    </section>
+    <p class="inspection360-reminder"><i class="bi bi-exclamation-triangle"></i> Revisa alrededor y debajo del equipo antes de ponerlo en movimiento.</p>
+    @if(canSave){<button class="btn btn-primary my-3" type="submit"><i class="bi bi-check-circle"></i> Guardar inspección</button>}
 </form>
 @if(ViewData["Inspection360History"] is List<HsInspection> history && history.Count > 0)
 {
-    <section class="card p-3 mt-3"><h2 class="h5">Últimas inspecciones guardadas</h2>
+    <section class="inspection360-card mt-3"><h2>Últimas inspecciones guardadas</h2>
         <div class="table-responsive"><table class="table"><thead><tr><th>Registro</th><th>Equipo</th><th>Inspector</th><th>Estado</th></tr></thead><tbody>
         @foreach(var entry in history){<tr><td><a asp-action="Inspeccion360" asp-route-id="@entry.Id">@entry.InspectionNumber</a></td><td>@entry.EquipmentCode</td><td>@entry.Inspector</td><td>@entry.Status</td></tr>}
         </tbody></table></div>
