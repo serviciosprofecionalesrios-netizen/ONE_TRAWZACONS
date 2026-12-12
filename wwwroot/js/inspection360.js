@@ -5,13 +5,33 @@
     const inputs = new Map();
     const failed = new Set(data.failed);
     const status = document.getElementById('inspection360Status');
+    const dialog = document.getElementById('inspection360Options');
+    const picker = document.getElementById('inspection360RegionPicker');
+    const ids = (zone, indexes) => indexes.map(index => zone + '-' + index);
+    const all = zoneId => data.zones.find(zone => zone.Id === zoneId).Items.map((_, index) => zoneId + '-' + index);
+    // Keep the original requirement IDs so previously saved inspections remain readable.
+    const regions = [
+        { id: 1, name: 'Cabina', items: [...all(7), ...all(2)] },
+        { id: 2, name: 'Motor', items: [...ids(1, [0, 2, 3, 4]), ...ids(3, [0, 3])] },
+        { id: 3, name: 'Lado izquierdo', items: [...ids(1, [1]), ...all(6)] },
+        { id: 4, name: 'Lado derecho', items: [...ids(3, [1]), ...ids(4, [0, 1, 2, 3, 4, 5, 6])] },
+        { id: 5, name: 'Chasis', items: [...ids(3, [2]), ...ids(4, [2, 3, 4, 5]), ...ids(6, [2, 3, 4, 5, 6])] },
+        { id: 6, name: 'Hidráulico', items: ids(4, [7, 8, 9]) },
+        { id: 7, name: 'Tolva', items: [...ids(5, [2, 4, 5, 7]), ...ids(6, [6])] },
+        { id: 8, name: 'Parte trasera', items: all(5) },
+        { id: 9, name: 'Revisión semanal', items: all(8) },
+        { id: 10, name: 'EPP', items: all(9) }
+    ];
+    const labels = new Map(data.zones.flatMap(zone =>
+        zone.Items.map((item, index) => [zone.Id + '-' + index, item])));
     const weeklyY = [24,25.65,27.3,30.55,32.2,33.85,37.1,38.75];
     const eppY = [25.4,27.05,28.7,30.35,32,35.25];
     const itemY = { 1: [50.1,52,55.6,57.4,59.3], 6: [71.9,75.5,77.4,79.2,81.1,83,84.8,86.7] };
     function update() {
         status.textContent = failed.size ? failed.size + ' requisito(s) no cumplen. Debe reparar antes de operar.' : 'Sin requisitos marcados con X.';
-        document.querySelectorAll('.inspection360-hotspot').forEach(point => {
-            point.classList.toggle('has-failure', [...failed].some(id => id.startsWith(point.dataset.zone + '-')));
+        document.querySelectorAll('[data-region]').forEach(point => {
+            const region = regions.find(region => region.id === Number(point.dataset.region));
+            point.classList.toggle('has-failure', region.items.some(id => failed.has(id)));
         });
     }
     function addCheck(id, label, x, y) {
@@ -23,7 +43,7 @@
         check.title = label; check.checked = failed.has(id); check.disabled = data.readOnly;
         check.addEventListener('change', () => {
             if (check.checked) failed.add(id); else failed.delete(id);
-            update(); showZone(selected);
+            update(); showRegion(selected);
         });
         checks.append(check); inputs.set(id, check);
     }
@@ -33,22 +53,35 @@
     }
     addCheck('10-0', 'Detecta situaciones inusuales en el equipo', 5.6, 92.5);
     let selected = 1;
-    function showZone(id) {
+    function showRegion(id) {
         selected = Number(id);
-        const zone = data.zones.find(zone => zone.Id === selected);
-        document.getElementById('inspection360Zone').textContent = zone.Id + '. ' + zone.Name;
+        const region = regions.find(region => region.id === selected);
+        picker.value = String(selected);
+        document.getElementById('inspection360Zone').textContent = region.name;
         const panel = document.getElementById('inspection360Items'); panel.replaceChildren();
-        zone.Items.forEach((item,index) => {
-            const original = inputs.get(zone.Id + '-' + index);
+        region.items.forEach(id => {
+            const original = inputs.get(id);
             const label = document.createElement('label');
             const box = document.createElement('input');
             box.type = 'checkbox'; box.checked = original.checked; box.disabled = data.readOnly;
             box.addEventListener('change', () => { original.checked = box.checked; original.dispatchEvent(new Event('change')); });
-            label.append(box, document.createTextNode(item)); panel.append(label);
+            label.append(box, document.createTextNode(labels.get(id))); panel.append(label);
         });
-        document.querySelectorAll('[data-zone]').forEach(button => button.classList.toggle('is-selected', Number(button.dataset.zone) === selected));
     }
-    document.querySelectorAll('[data-zone]').forEach(button => button.addEventListener('click', () => showZone(button.dataset.zone)));
-    document.getElementById('inspection360Print').addEventListener('click', () => window.print());
-    showZone(1); update();
+    for (const region of regions) {
+        const option = document.createElement('option');
+        option.value = String(region.id); option.textContent = region.name;
+        picker.append(option);
+    }
+    document.querySelectorAll('[data-region]').forEach(button => button.addEventListener('click', () => {
+        showRegion(button.dataset.region);
+        dialog.showModal();
+    }));
+    picker.addEventListener('change', () => showRegion(picker.value));
+    document.getElementById('inspection360Close').addEventListener('click', () => dialog.close());
+    document.getElementById('inspection360Print').addEventListener('click', () => {
+        if (dialog.open) dialog.close();
+        window.print();
+    });
+    showRegion(1); update();
 })();
