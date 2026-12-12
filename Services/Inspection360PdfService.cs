@@ -11,15 +11,21 @@ public static class Inspection360PdfService
     public static byte[] Generate(HsInspection record, Inspection360Input input, string webRoot)
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        var logoPath = Path.Combine(webRoot, "images", "logo-trawzacons.png");
+        var logo = File.Exists(logoPath) ? File.ReadAllBytes(logoPath) : null;
         return Document.Create(document => document.Page(page =>
         {
             page.Size(PageSizes.A4);
             page.Margin(30);
             page.DefaultTextStyle(x => x.FontSize(9));
-            page.Header().Column(header =>
+            page.Header().BorderBottom(2).BorderColor("#17365f").PaddingBottom(8).Row(header =>
             {
-                header.Item().Text("TRAWZACONS · Inspección 360").Bold().FontSize(18).FontColor("#17365f");
-                header.Item().Text($"{record.InspectionNumber} · {record.Status}").FontSize(10);
+                if (logo is not null) header.ConstantItem(95).Height(55).Image(logo).FitArea();
+                header.RelativeItem().PaddingLeft(12).AlignMiddle().Column(title =>
+                {
+                    title.Item().Text("TRAWZACONS · Inspección 360").Bold().FontSize(18).FontColor("#17365f");
+                    title.Item().Text(record.Status).FontSize(10);
+                });
             });
             page.Content().PaddingVertical(12).Column(content =>
             {
