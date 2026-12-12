@@ -1,0 +1,74 @@
+@model ITServiceDeskApp.ViewModels.Operaciones.Inspection360Input
+@using ITServiceDeskApp.Services
+@using ITServiceDeskApp.Models
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Inspección 360";
+    var record = ViewData["Inspection360Record"] as HsInspection;
+    var canSave = record is null && Inspection360Catalog.CanSave(User);
+}
+<link rel="stylesheet" href="~/css/inspection360.css" asp-append-version="true"/>
+<header class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+    <h1 class="h3"><i class="bi bi-clipboard-check"></i> Inspección 360</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Inspeccion360" class="btn btn-outline-primary">Nueva inspección</a>
+        <button type="button" class="btn btn-outline-primary" id="inspection360Print">Imprimir / PDF</button>
+    </div>
+</header>
+@if(record is not null){<div class="alert alert-success">@record.InspectionNumber · @record.Status · Guardada el @record.CreatedAtUtc.AddHours(-6).ToString("dd/MM/yyyy HH:mm")</div>}
+<form asp-action="Inspeccion360" method="post" id="inspection360Form">
+    <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+    <p class="inspection360-help">Marca con una X los requisitos que no cumplen. Debe reparar antes de operar. Selecciona una zona del croquis para revisar sus requisitos.</p>
+    <div class="inspection360-scroll">
+        <div class="inspection360-paper" id="inspection360Paper">
+            <img src="~/img/vehicle-inspection/inspeccion-360-formulario.png" class="inspection360-original" alt="Registro de Inspección Diaria de Equipo"/>
+            <div class="inspection360-logo"><img src="~/images/logo-trawzacons.png" alt="TRAWZACONS"/></div>
+            <input asp-for="EquipmentCode" class="inspection360-field" style="left:32%;top:7%;width:6.4%;height:1.9%" aria-label="Inventario de cabezal" readonly="@(record is not null)"/>
+            <input asp-for="HeadPlate" class="inspection360-field" style="left:39.5%;top:7%;width:9%;height:1.9%" aria-label="Placa de cabezal" readonly="@(record is not null)"/>
+            <input asp-for="TrailerCode" class="inspection360-field" style="left:32%;top:10%;width:6.4%;height:1.9%" aria-label="Inventario de góndola" readonly="@(record is not null)"/>
+            <input asp-for="TrailerPlate" class="inspection360-field" style="left:39.5%;top:10%;width:9%;height:1.9%" aria-label="Placa de góndola" readonly="@(record is not null)"/>
+            <input asp-for="Odometer" type="number" min="0" step="0.01" required class="inspection360-field" style="left:23%;top:12.8%;width:16%;height:1.8%" aria-label="Odómetro" readonly="@(record is not null)"/>
+            <input asp-for="Inspector" class="inspection360-field" style="left:64.5%;top:45.7%;width:30%;height:1.8%" aria-label="Nombre de quien verifica el equipo" readonly="@(record is not null)"/>
+            <textarea asp-for="Observations" class="inspection360-field inspection360-observations" style="left:52%;top:76%;width:43%;height:10.5%" aria-label="Observaciones" readonly="@(record is not null)"></textarea>
+            <input asp-for="UnusualSituation" class="inspection360-field" style="left:27.5%;top:92.1%;width:12.5%;height:1.6%" aria-label="Situaciones inusuales en el equipo" readonly="@(record is not null)"/>
+            <div id="inspection360Checks"></div>
+            @for (var i = 0; i < 7; i++)
+            {
+                var day = new[] { "L", "K", "M", "J", "V", "S", "D" }[i];
+                var left = (67.2 + i * 4.78).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+                <input type="date" name="Dates[@day]" value="@Model.Dates.GetValueOrDefault(day)" class="inspection360-field inspection360-date" style="left:@left;top:57.7%;width:4.7%;height:4.6%" aria-label="Fecha @day" readonly="@(record is not null)"/>
+                <textarea name="Signatures[@day]" maxlength="120" class="inspection360-field" style="left:@left;top:62.7%;width:4.7%;height:7%;resize:none" aria-label="Firma @day · nombre de quien firma" readonly="@(record is not null)">@Model.Signatures.GetValueOrDefault(day)</textarea>
+            }
+        </div>
+    </div>
+    <section class="inspection360-workspace card p-3 mt-3">
+        <h2 class="h5">Croquis dinámico</h2>
+        <div class="row g-3">
+            <div class="col-lg-7">
+                <div class="inspection360-map">
+                    <img src="~/img/vehicle-inspection/croquis-camion-volquete-3d.png" alt="Croquis del camión utilizado en Mantenimiento"/>
+                    @foreach (var point in new[]{(1,17,65),(2,8,48),(3,17,32),(4,62,24),(5,94,48),(6,62,83),(7,28,43)})
+                    {
+                        <button type="button" class="inspection360-hotspot" style="left:@(point.Item2)%;top:@(point.Item3)%" data-zone="@point.Item1" aria-label="Seleccionar zona @point.Item1">@point.Item1</button>
+                    }
+                </div>
+                <div class="d-flex gap-2 flex-wrap mt-2">
+                    @foreach(var zone in Inspection360Catalog.Zones){<button type="button" class="btn btn-sm btn-outline-primary" data-zone="@zone.Id">@zone.Id. @zone.Name</button>}
+                </div>
+            </div>
+            <div class="col-lg-5"><h3 id="inspection360Zone" class="h6"></h3><div id="inspection360Items"></div></div>
+        </div>
+    </section>
+    @if(canSave){<button class="btn btn-primary my-3" type="submit">Guardar inspección</button>}
+    <div id="inspection360Status" class="my-2" role="status"></div>
+</form>
+@if(ViewData["Inspection360History"] is List<HsInspection> history && history.Count > 0)
+{
+    <section class="card p-3 mt-3"><h2 class="h5">Últimas inspecciones guardadas</h2>
+        <div class="table-responsive"><table class="table"><thead><tr><th>Registro</th><th>Equipo</th><th>Inspector</th><th>Estado</th></tr></thead><tbody>
+        @foreach(var entry in history){<tr><td><a asp-action="Inspeccion360" asp-route-id="@entry.Id">@entry.InspectionNumber</a></td><td>@entry.EquipmentCode</td><td>@entry.Inspector</td><td>@entry.Status</td></tr>}
+        </tbody></table></div>
+    </section>
+}
+<script id="inspection360Data" type="application/json">@Html.Raw(JsonSerializer.Serialize(new { zones = Inspection360Catalog.Zones, failed = Model.FailedItems, readOnly = record is not null || !canSave }))</script>
+<script src="~/js/inspection360.js" asp-append-version="true"></script>

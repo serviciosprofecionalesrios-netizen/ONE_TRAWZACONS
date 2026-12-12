@@ -49,6 +49,7 @@ namespace ITServiceDeskApp.Models
 
         [MaxLength(2000)]
         public string? Notes { get; set; }
+        public string? Inspection360Json { get; set; }
 
         [MaxLength(120)]
         public string CreatedBy { get; set; } = "Sistema";

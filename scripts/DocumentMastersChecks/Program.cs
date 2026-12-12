@@ -258,6 +258,23 @@ Check(holcimRow.Capacitaciones.Single(x => x.NombreCapacitacion == "IPER") is { 
 Check(holcimRow.Capacitaciones.Single(x => x.NombreCapacitacion == "Licencia").EstadoFiltro == "sinfecha", "Personal documents still apply to Holcim drivers");
 var iperAfter = byCompany.CumplimientoCapacitaciones.Single(x => x.Capacitacion == "IPER");
 Check(iperAfter.TotalConductores == iperBefore.TotalConductores + 1 && iperAfter.SinFecha == iperBefore.SinFecha + 1, "Only the shared driver contributes to training compliance and missing-date counts");
+var inspection360 = new Inspection360Input
+{
+ EquipmentCode="W-0001", HeadPlate="M123", TrailerCode="G-01", TrailerPlate="M456",
+ Odometer=12345, Inspector="Inspector prueba", FailedItems=["1-0","7-1"],
+ Dates=new(){{"L","2026-12-07"}}, Signatures=new(){{"L","Inspector prueba"}}
+};
+var inspection360Save = await Controller().Inspeccion360(inspection360, default);
+Check(inspection360Save is RedirectToActionResult,"Inspection 360 saves original fields and findings");
+var inspection360Record=db.HsInspections.Single(x=>x.Category=="Inspección 360");
+var restoredInspection=(Inspection360Input)((ViewResult)await Controller().Inspeccion360(inspection360Record.Id,default)).Model!;
+Check(restoredInspection.FailedItems.SequenceEqual(inspection360.FailedItems) &&
+ restoredInspection.HeadPlate=="M123" && restoredInspection.Signatures["L"]=="Inspector prueba",
+ "Inspection 360 reloads the complete original form");
+Check(inspection360Record.FindingsCount==2 && inspection360Record.Status=="Requiere reparación","Original repair-before-operation rule is preserved");
+var invalidInspection=new Inspection360Input{FailedItems=["999-999"]};
+Check(await Controller().Inspeccion360(invalidInspection,default) is ViewResult &&
+ db.HsInspections.Count(x=>x.Category=="Inspección 360")==1,"Invalid Inspection 360 does not create a record");
 Console.WriteLine("PASS: document groups, contextual activation and company-based training applicability.");
 sealed class TestTempDataProvider : ITempDataProvider { public IDictionary<string,object> LoadTempData(HttpContext context)=>new Dictionary<string,object>();public void SaveTempData(HttpContext context,IDictionary<string,object> values){} }
 sealed class TestEnvironment : Microsoft.AspNetCore.Hosting.IWebHostEnvironment {
