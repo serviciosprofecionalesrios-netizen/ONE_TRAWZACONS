@@ -60,7 +60,9 @@ namespace ITServiceDeskApp.Services
                             .FontSize(12)
                             .SemiBold()
                             .FontColor(Colors.Grey.Darken3);
-                        column.Item().PaddingTop(2).Text($"Corte operativo: {fechaOperativa}")
+                        column.Item().PaddingTop(2).Text(model.Desde.HasValue
+                            ? $"Período: {model.PeriodoLabel} | {model.Desde:dd/MM/yyyy} - {model.Hasta:dd/MM/yyyy}"
+                            : $"Corte operativo: {fechaOperativa}")
                             .FontSize(10)
                             .FontColor(Colors.Grey.Darken2);
                     });

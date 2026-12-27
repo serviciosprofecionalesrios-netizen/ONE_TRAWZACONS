@@ -507,15 +507,24 @@ namespace ITServiceDeskApp.Controllers
             return RedirectToAction(nameof(SeguimientoToneladas));
         }
 
-        public IActionResult SeguimientoDiesel()
+        public IActionResult SeguimientoDiesel(string? range = null, string? from = null, string? to = null, string? month = null)
         {
-            var storedSeguimiento = _operacionesSeguimientoStore.Get();
-            if (storedSeguimiento is not null)
-            {
-                return View(BuildDieselModelFromSeguimiento(storedSeguimiento));
-            }
+            var seguimiento = _operacionesSeguimientoStore.Get() ?? new SeguimientoToneladasViewModel();
+            return View(BuildFilteredDieselModel(seguimiento, range, from, to, month));
+        }
 
-            return View(new SeguimientoDieselViewModel());
+        private SeguimientoDieselViewModel BuildFilteredDieselModel(
+            SeguimientoToneladasViewModel seguimiento, string? range, string? from, string? to, string? month)
+        {
+            var cutoff = seguimiento.FechaOperativa
+                ?? seguimiento.Rows.Where(r => r.FechaEvento.HasValue).Select(r => r.FechaEvento!.Value.Date).DefaultIfEmpty(DateTime.Today).Max();
+            var period = DieselPeriod.Resolve(cutoff, range, from, to, month);
+            var model = BuildDieselModelFromSeguimiento(seguimiento, period);
+            model.Periodo = period.Key;
+            model.PeriodoLabel = period.Label;
+            model.Desde = period.From;
+            model.Hasta = period.To;
+            return model;
         }
 
         [HttpPost]
@@ -523,13 +532,13 @@ namespace ITServiceDeskApp.Controllers
         public IActionResult GuardarAjusteSeguimientoDiesel(
             string? unidad,
             string? galonesExtra,
-            string? kilometrosExtra)
+            string? kilometrosExtra, string? range = null, string? from = null, string? to = null, string? month = null)
         {
             var unidadKey = NormalizeDieselUnidadKey(unidad);
             if (string.IsNullOrWhiteSpace(unidadKey))
             {
                 TempData["SeguimientoDieselAjusteError"] = "Selecciona una unidad valida para guardar extras.";
-                return RedirectToAction(nameof(SeguimientoDiesel));
+                return RedirectToAction(nameof(SeguimientoDiesel), new { range, from, to, month });
             }
 
             var parsedGalonesExtra = ParseNonNegativeDecimal(galonesExtra);
@@ -550,7 +559,7 @@ namespace ITServiceDeskApp.Controllers
                     }
 
                     TempData["SeguimientoDieselAjusteOk"] = $"Se limpiaron los extras de {unidadKey}.";
-                    return RedirectToAction(nameof(SeguimientoDiesel));
+                    return RedirectToAction(nameof(SeguimientoDiesel), new { range, from, to, month });
                 }
 
                 if (existing is null)
@@ -583,7 +592,7 @@ namespace ITServiceDeskApp.Controllers
                     "No se pudieron guardar los extras de diesel. Intenta nuevamente.";
             }
 
-            return RedirectToAction(nameof(SeguimientoDiesel));
+            return RedirectToAction(nameof(SeguimientoDiesel), new { range, from, to, month });
         }
 
         public IActionResult Dashboard()
@@ -1882,10 +1891,10 @@ namespace ITServiceDeskApp.Controllers
         }
 
         [HttpGet]
-        public IActionResult ExportSeguimientoDieselPdf()
+        public IActionResult ExportSeguimientoDieselPdf(string? range = null, string? from = null, string? to = null, string? month = null)
         {
             var seguimiento = _operacionesSeguimientoStore.Get() ?? CreateSampleToneladasModel();
-            var model = BuildDieselModelFromSeguimiento(seguimiento);
+            var model = BuildFilteredDieselModel(seguimiento, range, from, to, month);
             var bytes = OperacionesDieselPdfReportService.GenerateSeguimientoPdf(model, _environment.WebRootPath);
             var fileName = $"SeguimientoDiesel_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
 
@@ -4281,7 +4290,7 @@ namespace ITServiceDeskApp.Controllers
             };
         }
 
-        private SeguimientoDieselViewModel BuildDieselModelFromSeguimiento(SeguimientoToneladasViewModel seguimiento)
+        private SeguimientoDieselViewModel BuildDieselModelFromSeguimiento(SeguimientoToneladasViewModel seguimiento, DieselPeriod? period = null)
         {
             var rowsConFecha = seguimiento.Rows
                 .Where(r => r.FechaEvento.HasValue)
@@ -4292,12 +4301,16 @@ namespace ITServiceDeskApp.Controllers
                     ? rowsConFecha.Max(r => r.FechaEvento!.Value.Date)
                     : (DateTime?)null);
 
-            var rowsBase = fechaCorte.HasValue
-                ? rowsConFecha
-                    .Where(r => r.FechaEvento!.Value.Year == fechaCorte.Value.Year &&
-                                r.FechaEvento.Value.Month == fechaCorte.Value.Month)
-                    .ToList()
-                : seguimiento.Rows.ToList();
+            var rowsBase = period is not null
+                ? rowsConFecha.Where(r => r.FechaEvento!.Value.Date >= period.From && r.FechaEvento.Value.Date <= period.To).ToList()
+                : fechaCorte.HasValue
+                    ? rowsConFecha.Where(r => r.FechaEvento!.Value.Year == fechaCorte.Value.Year && r.FechaEvento.Value.Month == fechaCorte.Value.Month).ToList()
+                    : seguimiento.Rows.ToList();
+            if (period is not null)
+            {
+                rowsConFecha = rowsBase;
+                fechaCorte = period.To;
+            }
 
             var rowsOperativas = rowsBase
                 .Where(r => !string.IsNullOrWhiteSpace((r.Equipo ?? string.Empty).Trim()))

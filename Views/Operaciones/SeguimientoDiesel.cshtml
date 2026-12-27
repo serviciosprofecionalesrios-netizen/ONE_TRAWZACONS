@@ -9,6 +9,11 @@
 }
 
 <style>
+    .diesel-period { padding: .75rem; border: 1px solid #dbe3ef; border-radius: 12px; background: #f8fbff; }
+    .diesel-quick-filters { display: flex; flex-wrap: wrap; gap: .15rem; padding: .2rem; border: 1px solid #cbdcf6; border-radius: 20px; background: white; }
+    .diesel-quick { border: 0; background: transparent; color: #164078; border-radius: 16px; padding: .35rem .65rem; font-size: .78rem; }
+    .diesel-quick.active { background: #1d4ed8; color: white; box-shadow: 0 2px 6px #bfdbfe; }
+    .diesel-quick:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .diesel-shell {
         background: #ffffff;
         border: 1px solid #dbe3ef;
@@ -311,12 +316,30 @@
         <div>
             <a asp-controller="Operaciones"
                asp-action="ExportSeguimientoDieselPdf"
+               asp-route-range="@Model.Periodo" asp-route-from="@(Model.Desde?.ToString("yyyy-MM-dd"))" asp-route-to="@(Model.Hasta?.ToString("yyyy-MM-dd"))" asp-route-month="@(Model.Desde?.ToString("yyyy-MM"))"
                class="btn btn-outline-primary">
                 <i class="bi bi-file-earmark-pdf me-1"></i>
                 Descargar PDF
             </a>
         </div>
     </div>
+
+    <form asp-action="SeguimientoDiesel" method="get" class="diesel-period mb-3">
+        <div class="d-flex flex-wrap align-items-end gap-2">
+            <div><label for="dieselFrom" class="form-label small">Desde</label><input id="dieselFrom" name="from" type="date" class="form-control form-control-sm" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" /></div>
+            <div><label for="dieselTo" class="form-label small">Hasta</label><input id="dieselTo" name="to" type="date" class="form-control form-control-sm" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" /></div>
+            <button name="range" value="custom" class="btn btn-outline-primary btn-sm">Aplicar rango</button>
+            <a asp-action="SeguimientoDiesel" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+            <div><label for="dieselMonth" class="form-label small">Mes a consultar</label><input id="dieselMonth" name="month" type="month" class="form-control form-control-sm" value="@(Model.Desde?.ToString("yyyy-MM"))" /></div>
+            <div class="diesel-quick-filters ms-auto" role="group" aria-label="Período de combustible">
+                @foreach (var option in new[] { ("hoy", "Hoy"), ("ayer", "Ayer"), ("semana", "Semana"), ("mes", "Mes"), ("equinox", "Corte Equinox"), ("custom", "Rango") })
+                {
+                    <button type="submit" name="range" value="@option.Item1" class="diesel-quick @(Model.Periodo == option.Item1 ? "active" : "")" aria-pressed="@(Model.Periodo == option.Item1 ? "true" : "false")">@option.Item2</button>
+                }
+            </div>
+        </div>
+        <div class="small text-muted mt-2" aria-live="polite">Período activo: <strong>@Model.PeriodoLabel</strong> | @(Model.Desde?.ToString("dd/MM/yyyy")) — @(Model.Hasta?.ToString("dd/MM/yyyy"))</div>
+    </form>
 
     <div class="alert alert-info py-2" role="alert">
         <strong>Conversion:</strong> 1 galon = 3.78541 litros.
@@ -506,6 +529,10 @@
                                           method="post"
                                           class="diesel-extra-form">
                                         @Html.AntiForgeryToken()
+                                        <input type="hidden" name="range" value="@Model.Periodo" />
+                                        <input type="hidden" name="from" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" />
+                                        <input type="hidden" name="to" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" />
+                                        <input type="hidden" name="month" value="@(Model.Desde?.ToString("yyyy-MM"))" />
                                         <input type="hidden" name="unidad" value="@item.Unidad" />
                                         <div>
                                             <div class="diesel-extra-label">Gal +</div>
@@ -544,7 +571,7 @@
                     else
                     {
                         <tr>
-                            <td colspan="15" class="text-center text-muted">No hay datos para mostrar. Carga un archivo en Seguimiento de toneladas.</td>
+                            <td colspan="15" class="text-center text-muted">No hay datos en el período seleccionado. Prueba otro mes o rango; si aún no has cargado datos, hazlo en Seguimiento de toneladas.</td>
                         </tr>
                     }
                 </tbody>

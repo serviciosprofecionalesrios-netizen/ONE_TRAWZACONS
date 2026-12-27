@@ -5,6 +5,10 @@ namespace ITServiceDeskApp.ViewModels.Operaciones
 {
     public sealed class SeguimientoDieselViewModel
     {
+        public string Periodo { get; set; } = "mes";
+        public string PeriodoLabel { get; set; } = "Mes";
+        public DateTime? Desde { get; set; }
+        public DateTime? Hasta { get; set; }
         public List<SeguimientoDieselRowViewModel> Rows { get; set; } = new();
         public decimal TotalGalones { get; set; }
         public decimal TotalLitrosEquivalentes { get; set; }
