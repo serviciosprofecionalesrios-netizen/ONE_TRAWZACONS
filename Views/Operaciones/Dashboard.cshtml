@@ -682,6 +682,8 @@
                                 <th style="width:50px">#</th>
                                 <th>Conductor</th>
                                 <th class="text-end">Toneladas</th>
+                                <th class="text-end">Viajes</th>
+                                <th class="text-end text-nowrap">Diésel (gal)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -694,12 +696,14 @@
                                         <td class="rank-num">@(i + 1)</td>
                                         <td>@Model.ConductoresMes[i].Nombre</td>
                                         <td class="text-end fw-semibold">@Model.ConductoresMes[i].Toneladas.ToString("N1", CultureInfo.CurrentCulture)</td>
+                                        <td class="text-end">@Model.ConductoresMes[i].Viajes.ToString("N0", CultureInfo.CurrentCulture)</td>
+                                        <td class="text-end">@Model.ConductoresMes[i].DieselGalones.ToString("N2", CultureInfo.CurrentCulture)</td>
                                     </tr>
                                 }
                             }
                             else
                             {
-                                <tr><td colspan="3" class="text-center text-muted">Sin datos de conductores del período.</td></tr>
+                                <tr><td colspan="5" class="text-center text-muted">Sin datos de conductores del período.</td></tr>
                             }
                         </tbody>
                     </table>
@@ -716,6 +720,8 @@
                                 <th style="width:50px">#</th>
                                 <th>Equipo</th>
                                 <th class="text-end">Toneladas</th>
+                                <th class="text-end">Viajes</th>
+                                <th class="text-end text-nowrap">Diésel (gal)</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -728,12 +734,14 @@
                                         <td class="rank-num">@(i + 1)</td>
                                         <td>@Model.EquiposMes[i].Nombre</td>
                                         <td class="text-end fw-semibold">@Model.EquiposMes[i].Toneladas.ToString("N1", CultureInfo.CurrentCulture)</td>
+                                        <td class="text-end">@Model.EquiposMes[i].Viajes.ToString("N0", CultureInfo.CurrentCulture)</td>
+                                        <td class="text-end">@Model.EquiposMes[i].DieselGalones.ToString("N2", CultureInfo.CurrentCulture)</td>
                                     </tr>
                                 }
                             }
                             else
                             {
-                                <tr><td colspan="3" class="text-center text-muted">Sin datos de equipos del período.</td></tr>
+                                <tr><td colspan="5" class="text-center text-muted">Sin datos de equipos del período.</td></tr>
                             }
                         </tbody>
                     </table>

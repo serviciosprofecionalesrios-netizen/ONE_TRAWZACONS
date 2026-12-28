@@ -52,6 +52,8 @@ namespace ITServiceDeskApp.ViewModels.Operaciones
     {
         public string Nombre { get; set; } = string.Empty;
         public decimal Toneladas { get; set; }
+        public int Viajes { get; set; }
+        public decimal DieselGalones { get; set; }
     }
 
     public sealed class OperacionesDashboardDistribucionItemViewModel

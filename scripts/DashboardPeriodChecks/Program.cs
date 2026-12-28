@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 void Check(bool ok, string message) { if (!ok) throw new Exception(message); Console.WriteLine("PASS " + message); }
 SeguimientoToneladasRowViewModel Row(int month, int day, decimal tonnes, decimal gallons) => new() {
     Equipo = "T1", Conductor = "Conductor", Procedencia = "TRITON", Estado = "FINALIZADO",
-    FechaEvento = new DateTime(2026, month, day, 23, 59, 59), Toneladas = tonnes, CombustibleLitros = gallons
+    FechaEvento = new DateTime(2026, month, day, 23, 59, 59), Toneladas = tonnes, CombustibleLitros = gallons, Viajes = 1
 };
 var source = new SeguimientoToneladasViewModel { FechaOperativa = new DateTime(2026,12,27), Rows = [Row(11,28,10,2),Row(12,1,20,4),Row(12,26,30,6),Row(12,27,40,8)] };
 using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -34,6 +34,19 @@ var empty=Dashboard("mes",month:"2025-01");
 Check(empty.ToneladasMovilizadas==0 && empty.DieselConsumidoGalones==0 && empty.TopEquipos.Count==0,"Empty period stays empty instead of showing all historical data");
 Check(current.ProyeccionCierreMensualToneladas==Dashboard("hoy").ProyeccionCierreMensualToneladas,"Monthly projection retains full month context for same cutoff");
 Check(source.Rows.Count==4,"Filtering preserves stored source rows");
+// A grouped workbook row may represent several trips; count the imported Viajes value, not rows.
+source.Rows[1].Viajes = 3;
+source.Rows[1].CombustibleLitros = 4.25m;
+var ranked = Dashboard();
+Check(ranked.ConductoresMes.Single().Viajes == 5 && ranked.EquiposMes.Single().Viajes == 5, "Driver and equipment tables sum imported trip quantities");
+Check(ranked.ConductoresMes.Single().DieselGalones == 18.25m && ranked.EquiposMes.Single().DieselGalones == 18.25m, "Both tables sum uploaded diesel in gallons without conversion");
+var todayRanking = Dashboard("hoy");
+Check(todayRanking.ConductoresMes.Single().Viajes == 1 && todayRanking.EquiposMes.Single().DieselGalones == 8m, "New columns respect the selected period");
+var second = Row(12,27,15m,1.5m); second.Conductor = "Otro conductor"; second.Equipo = "T2"; second.Viajes = 2; source.Rows.Add(second);
+var grouped = Dashboard("hoy");
+Check(grouped.ConductoresMes.Single(x => x.Nombre == "Otro conductor").Viajes == 2 && grouped.ConductoresMes.Single(x => x.Nombre == "Conductor").DieselGalones == 8m, "Driver groups keep their own trips and diesel");
+Check(grouped.EquiposMes.Single(x => x.Nombre == "T2").DieselGalones == 1.5m && grouped.EquiposMes.Single(x => x.Nombre == "T1").Viajes == 1, "Equipment groups keep their own trips and diesel");
+Check(grouped.ConductoresMes.First().Nombre == "Conductor" && grouped.EquiposMes.First().Nombre == "T1", "Ranking remains ordered by tonnes");
 sealed class Store(SeguimientoToneladasViewModel source):IOperacionesSeguimientoStore {
     public SeguimientoToneladasViewModel? Get()=>source;
     public void Save(SeguimientoToneladasViewModel model)=>throw new NotSupportedException();

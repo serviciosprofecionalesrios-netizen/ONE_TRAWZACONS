@@ -251,6 +251,8 @@ namespace ITServiceDeskApp.Services
                     c.ConstantColumn(26);
                     c.RelativeColumn(2f);
                     c.RelativeColumn(1f);
+                    c.RelativeColumn(0.7f);
+                    c.RelativeColumn(1f);
                 });
 
                 table.Header(header =>
@@ -258,11 +260,13 @@ namespace ITServiceDeskApp.Services
                     header.Cell().Element(HeaderCell).Text("#");
                     header.Cell().Element(HeaderCell).Text(entityLabel);
                     header.Cell().Element(HeaderCell).AlignRight().Text("Toneladas");
+                    header.Cell().Element(HeaderCell).AlignRight().Text("Viajes");
+                    header.Cell().Element(HeaderCell).AlignRight().Text("Diésel (gal)");
                 });
 
                 if (rows.Count == 0)
                 {
-                    table.Cell().ColumnSpan(3).Element(cell =>
+                    table.Cell().ColumnSpan(5).Element(cell =>
                         BodyCell(cell).AlignCenter().Text("Sin datos disponibles."));
                     return;
                 }
@@ -273,6 +277,8 @@ namespace ITServiceDeskApp.Services
                     table.Cell().Element(BodyCell).Text((i + 1).ToString(CultureInfo.InvariantCulture));
                     table.Cell().Element(BodyCell).Text(row.Nombre);
                     table.Cell().Element(BodyCell).AlignRight().Text(row.Toneladas.ToString("N1", CultureInfo.InvariantCulture));
+                    table.Cell().Element(BodyCell).AlignRight().Text(row.Viajes.ToString("N0", CultureInfo.InvariantCulture));
+                    table.Cell().Element(BodyCell).AlignRight().Text(row.DieselGalones.ToString("N2", CultureInfo.InvariantCulture));
                 }
             });
         }

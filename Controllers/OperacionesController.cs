@@ -5422,7 +5422,9 @@ namespace ITServiceDeskApp.Controllers
                 .Select(g => new OperacionesDashboardRankingItemViewModel
                 {
                     Nombre = g.Key,
-                    Toneladas = Math.Round(g.Sum(x => x.Toneladas), 1)
+                    Toneladas = Math.Round(g.Sum(x => x.Toneladas), 1),
+                    Viajes = g.Sum(x => x.Viajes),
+                    DieselGalones = Math.Round(g.Sum(x => x.CombustibleLitros), 2)
                 })
                 .OrderByDescending(x => x.Toneladas)
                 .ThenBy(x => x.Nombre)
@@ -5434,7 +5436,9 @@ namespace ITServiceDeskApp.Controllers
                 .Select(g => new OperacionesDashboardRankingItemViewModel
                 {
                     Nombre = g.Key,
-                    Toneladas = Math.Round(g.Sum(x => x.Toneladas), 1)
+                    Toneladas = Math.Round(g.Sum(x => x.Toneladas), 1),
+                    Viajes = g.Sum(x => x.Viajes),
+                    DieselGalones = Math.Round(g.Sum(x => x.CombustibleLitros), 2)
                 })
                 .OrderByDescending(x => x.Toneladas)
                 .ThenBy(x => x.Nombre)
