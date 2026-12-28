@@ -167,6 +167,9 @@ public partial class OperacionesController
             ModelState.AddModelError("", "Los días del formulario no son válidos.");
         if (input.FailedItems.Count > 100 || input.FailedItems.Any(id => !Inspection360Catalog.ItemIds.Contains(id)))
             ModelState.AddModelError("", "La selección de requisitos no es válida.");
+        if (input.PassedItems.Count > 100 || input.PassedItems.Any(id => !Inspection360Catalog.ItemIds.Contains(id)) ||
+            input.PassedItems.Intersect(input.FailedItems).Any())
+            ModelState.AddModelError("", "Cada requisito debe tener una sola marca: X (malo) o ✓ (bueno).");
         if (!ModelState.IsValid)
         {
             input.Photos = original?.Photos ?? [];
@@ -175,6 +178,7 @@ public partial class OperacionesController
             return View("Inspeccion360", input);
         }
         input.FailedItems = input.FailedItems.Distinct().ToList();
+        input.PassedItems = input.PassedItems.Distinct().ToList();
         // The JSON keeps the full master name; summary columns retain their existing limits.
         var equipmentName = input.EquipmentCode.Trim();
         input.RemovePhotoSlots = [];

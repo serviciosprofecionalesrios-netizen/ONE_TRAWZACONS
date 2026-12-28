@@ -31,6 +31,7 @@ public sealed class Inspection360Input
     [StringLength(2000)] public string? Observations { get; set; }
     [StringLength(500)] public string? UnusualSituation { get; set; }
     public List<string> FailedItems { get; set; } = [];
+    public List<string> PassedItems { get; set; } = [];
     public Dictionary<string,string> Dates { get; set; } = [];
     public Dictionary<string,string> Signatures { get; set; } = [];
 }

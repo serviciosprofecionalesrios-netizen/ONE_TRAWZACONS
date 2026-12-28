@@ -162,7 +162,7 @@
             <h2 class="mb-0">Revisión del equipo</h2>
             <div id="inspection360Status" class="inspection360-status" role="status" aria-live="polite"></div>
         </div>
-        <p class="text-muted small">Toca una zona del croquis y marca con X los requisitos que no cumplen. Debe reparar antes de operar.</p>
+        <p class="text-muted small">Toca una zona del croquis y selecciona X si está malo o ✓ si está bueno. Los puntos sin revisar quedan sin marca. Los marcados con X requieren reparación antes de operar.</p>
         <div class="inspection360-workspace">
             <div>
                 <div class="inspection360-map">
@@ -188,7 +188,7 @@
         </div>
         <div id="inspection360Checks" hidden></div>
         <div class="inspection360-findings mt-3">
-            <h3>Requisitos marcados con X</h3>
+            <h3>Resultado de la revisión</h3>
             <div id="inspection360Findings"></div>
         </div>
     </section>
@@ -196,7 +196,7 @@
         <h2>Observaciones</h2>
         <label asp-for="Observations" class="form-label">Observaciones de la inspección</label>
         <textarea asp-for="Observations" class="form-control mb-3" rows="3" maxlength="2000" readonly="@isReadOnly"></textarea>
-        <label class="inspection360-check-row"><input type="checkbox" class="inspection360-x" data-check-id="10-0" disabled="@(!canSave)"/>Detecta situaciones inusuales en el equipo</label>
+        <div class="inspection360-check-row" data-inspection-item="10-0"></div>
         <label asp-for="UnusualSituation" class="form-label">Describe la situación</label>
         <input asp-for="UnusualSituation" class="form-control" maxlength="500" readonly="@isReadOnly"/>
     </section>
@@ -266,5 +266,5 @@
         </tbody></table></div>
     </section>
 }
-<script id="inspection360Data" type="application/json">@Html.Raw(JsonSerializer.Serialize(new { zones = Inspection360Catalog.Zones, failed = Model.FailedItems, readOnly = !canSave }))</script>
+<script id="inspection360Data" type="application/json">@Html.Raw(JsonSerializer.Serialize(new { zones = Inspection360Catalog.Zones, failed = Model.FailedItems, passed = Model.PassedItems, readOnly = !canSave }))</script>
 <script src="~/js/inspection360.js" asp-append-version="true"></script>

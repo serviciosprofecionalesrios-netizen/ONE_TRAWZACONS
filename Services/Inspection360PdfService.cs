@@ -46,29 +46,30 @@ public static class Inspection360PdfService
                 var sketch = Path.Combine(webRoot, "img", "vehicle-inspection", "croquis-camion-volquete-3d.png");
                 if (File.Exists(sketch)) content.Item().Height(185).Image(File.ReadAllBytes(sketch)).FitArea();
                 content.Item().Text("Revisión del equipo").Bold().FontSize(12).FontColor("#17365f");
-                content.Item().Text("X = requisito que no cumple. — = sin marca. Los requisitos marcados requieren reparación antes de operar.").FontSize(8);
+                content.Item().Text("X = malo. ✓ = bueno. — = sin revisar. Los requisitos marcados con X requieren reparación antes de operar.").FontSize(8);
                 var failed = input.FailedItems.ToHashSet();
+                var passed = input.PassedItems.ToHashSet();
                 foreach (var zone in Inspection360Catalog.Zones)
                 {
                     content.Item().Table(table =>
                     {
-                        table.ColumnsDefinition(columns => { columns.ConstantColumn(28); columns.RelativeColumn(); });
+                        table.ColumnsDefinition(columns => { columns.ConstantColumn(46); columns.RelativeColumn(); });
                         table.Header(header =>
                         {
-                            header.Cell().Background("#17365f").Padding(5).Text("X").FontColor(Colors.White).Bold();
+                            header.Cell().Background("#17365f").Padding(5).Text("Estado").FontColor(Colors.White).Bold();
                             header.Cell().Background("#17365f").Padding(5).Text(zone.Name).FontColor(Colors.White).Bold();
                         });
                         for (var index = 0; index < zone.Items.Length; index++)
                         {
                             var marked = failed.Contains($"{zone.Id}-{index}");
-                            table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(4).Text(marked ? "X" : "—").Bold().FontColor(marked ? "#b91c1c" : "#64748b");
+                            table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(4).Text(marked ? "X" : passed.Contains($"{zone.Id}-{index}") ? "✓" : "—").Bold().FontColor(marked ? "#b91c1c" : passed.Contains($"{zone.Id}-{index}") ? "#15803d" : "#64748b");
                             table.Cell().BorderBottom(1).BorderColor("#e2e8f0").Padding(4).Text(zone.Items[index]);
                         }
                     });
                 }
                 content.Item().Text("Observaciones").Bold().FontSize(12).FontColor("#17365f");
                 content.Item().Text(string.IsNullOrWhiteSpace(input.Observations) ? "Sin observaciones." : input.Observations);
-                content.Item().Text($"Situaciones inusuales: {(failed.Contains("10-0") ? "X · Detectadas" : "Sin marca")}");
+                content.Item().Text($"Situaciones inusuales: {(failed.Contains("10-0") ? "X · Detectadas" : passed.Contains("10-0") ? "✓ · Sin situaciones inusuales" : "Sin revisar")}");
                 if (!string.IsNullOrWhiteSpace(input.UnusualSituation)) content.Item().Text(input.UnusualSituation);
                 content.Item().Text("Registro semanal").Bold().FontSize(12).FontColor("#17365f");
                 content.Item().Table(table =>

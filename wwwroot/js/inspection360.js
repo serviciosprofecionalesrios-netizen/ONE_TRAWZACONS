@@ -60,6 +60,7 @@
     const checks = document.getElementById('inspection360Checks');
     const inputs = new Map();
     const failed = new Set(data.failed);
+    const passed = new Set((data.passed || []).filter(id => !failed.has(id)));
     const status = document.getElementById('inspection360Status');
     const picker = document.getElementById('inspection360RegionPicker');
     const ids = (zone, indexes) => indexes.map(index => zone + '-' + index);
@@ -84,49 +85,87 @@
     labels.set('10-0', 'Detecta situaciones inusuales en el equipo');
     contexts.set('10-0', labels.get('10-0'));
     function update() {
-        status.textContent = failed.size ? failed.size + ' requisito(s) no cumplen. Debe reparar antes de operar.' : 'Sin requisitos marcados con X.';
+        status.textContent = failed.size + ' malo(s) · ' + passed.size + ' bueno(s) · ' +
+            (labels.size - failed.size - passed.size) + ' sin revisar.' +
+            (failed.size ? ' Debe reparar antes de operar.' : '');
         document.querySelectorAll('[data-region]').forEach(point => {
             const region = regions.find(region => region.id === Number(point.dataset.region));
             const count = region.items.filter(id => failed.has(id)).length;
             point.classList.toggle('has-failure', count > 0);
-            point.dataset.findings = count > 0 ? '× ' + count : '';
+            const allPassed = region.items.every(id => passed.has(id));
+            point.classList.toggle('has-passed', allPassed);
+            point.dataset.findings = count > 0 ? 'X ' + count : allPassed ? '✓' : '';
         });
         document.querySelectorAll('[data-region-count]').forEach(badge => {
             const region = regions.find(region => region.id === Number(badge.dataset.regionCount));
             const count = region.items.filter(id => failed.has(id)).length;
             badge.textContent = count > 0 ? String(count) : '';
         });
-        document.querySelectorAll('input[data-check-id]').forEach(box => {
-            box.checked = failed.has(box.dataset.checkId);
+        document.querySelectorAll('[data-item-state]').forEach(button => {
+            const marked = button.dataset.itemState === 'bad' ? failed.has(button.dataset.itemId) : passed.has(button.dataset.itemId);
+            button.classList.toggle('is-marked', marked);
+            button.setAttribute('aria-pressed', String(marked));
         });
         const summary = document.getElementById('inspection360Findings');
         summary.replaceChildren();
-        if (failed.size === 0) {
-            summary.textContent = 'Sin requisitos marcados.';
+        if (failed.size === 0 && passed.size === 0) {
+            summary.textContent = 'Sin requisitos revisados.';
         } else {
             const list = document.createElement('ul');
-            for (const id of failed) {
-                const item = document.createElement('li');
-                item.textContent = '× ' + contexts.get(id);
-                list.append(item);
+            for (const [items, mark, state] of [[failed, 'X', 'bad'], [passed, '✓', 'good']]) {
+                for (const id of items) {
+                    const item = document.createElement('li');
+                    item.className = 'inspection360-result-' + state;
+                    item.textContent = mark + ' ' + (id === '10-0' && state === 'good' ? 'Sin situaciones inusuales en el equipo' : contexts.get(id));
+                    list.append(item);
+                }
             }
             summary.append(list);
         }
     }
     function addCheck(id) {
-        const check = document.createElement('input');
-        check.type = 'checkbox'; check.name = 'FailedItems'; check.value = id;
-        check.checked = failed.has(id); check.disabled = data.readOnly;
-        check.addEventListener('change', () => {
-            if (check.checked) failed.add(id); else failed.delete(id);
-            update();
-        });
-        checks.append(check); inputs.set(id, check);
+        const fields = {};
+        for (const [state, name, values] of [['bad', 'FailedItems', failed], ['good', 'PassedItems', passed]]) {
+            const check = document.createElement('input');
+            check.type = 'checkbox'; check.name = name; check.value = id;
+            check.checked = values.has(id); check.disabled = data.readOnly;
+            checks.append(check); fields[state] = check;
+        }
+        inputs.set(id, fields);
+    }
+    function setItemState(id, state) {
+        if (data.readOnly) return;
+        const selected = state === 'bad' ? failed : passed;
+        const wasSelected = selected.has(id);
+        failed.delete(id); passed.delete(id);
+        if (!wasSelected) selected.add(id);
+        inputs.get(id).bad.checked = failed.has(id);
+        inputs.get(id).good.checked = passed.has(id);
+        update();
+    }
+    function addControls(container, id) {
+        const text = document.createElement('span');
+        text.className = 'inspection360-item-label'; text.textContent = labels.get(id);
+        const controls = document.createElement('span');
+        controls.className = 'inspection360-item-controls';
+        controls.setAttribute('role', 'group'); controls.setAttribute('aria-label', contexts.get(id));
+        for (const [state, caption] of [['bad', 'X · Malo'], ['good', '✓ · Bueno']]) {
+            const button = document.createElement('button');
+            button.type = 'button'; button.disabled = data.readOnly;
+            button.className = 'inspection360-mark inspection360-mark-' + state;
+            button.dataset.itemId = id; button.dataset.itemState = state;
+            button.textContent = caption;
+            button.setAttribute('aria-label', (id === '10-0' ? (state === 'bad' ? 'Situaciones inusuales detectadas' : 'Sin situaciones inusuales') : caption) + ': ' + contexts.get(id));
+            button.addEventListener('click', () => setItemState(id, state));
+            controls.append(button);
+        }
+        container.append(text, controls);
     }
     for (const zone of data.zones) {
         zone.Items.forEach((item, index) => addCheck(zone.Id + '-' + index));
     }
     addCheck('10-0');
+    document.querySelectorAll('[data-inspection-item]').forEach(container => addControls(container, container.dataset.inspectionItem));
     let selected = 1;
     function showRegion(id) {
         selected = Number(id);
@@ -135,16 +174,11 @@
         document.getElementById('inspection360Zone').textContent = region.name;
         const panel = document.getElementById('inspection360Items'); panel.replaceChildren();
         region.items.forEach(id => {
-            const original = inputs.get(id);
-            const label = document.createElement('label');
-            label.title = contexts.get(id);
-            const box = document.createElement('input');
-            box.type = 'checkbox'; box.checked = original.checked; box.disabled = data.readOnly;
-            box.className = 'inspection360-x';
-            box.dataset.checkId = id;
-            box.addEventListener('change', () => { original.checked = box.checked; original.dispatchEvent(new Event('change')); });
-            label.append(box, document.createTextNode(labels.get(id))); panel.append(label);
+            const row = document.createElement('div');
+            row.className = 'inspection360-check-row'; row.title = contexts.get(id);
+            addControls(row, id); panel.append(row);
         });
+        update();
         document.querySelectorAll('[data-region]').forEach(button => {
             const active = Number(button.dataset.region) === selected;
             button.classList.toggle('is-selected', active);
@@ -160,11 +194,6 @@
         showRegion(button.dataset.region);
     }));
     picker.addEventListener('change', () => showRegion(picker.value));
-    document.querySelectorAll('input[data-check-id]').forEach(box => box.addEventListener('change', () => {
-        const original = inputs.get(box.dataset.checkId);
-        original.checked = box.checked;
-        original.dispatchEvent(new Event('change'));
-    }));
     document.getElementById('inspection360Print').addEventListener('click', () => window.print());
     showRegion(1); update();
 })();
