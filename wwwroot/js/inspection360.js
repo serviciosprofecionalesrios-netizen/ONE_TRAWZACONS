@@ -38,7 +38,9 @@
         const company = document.getElementById('Company');
         const equipmentOptions = Array.from(equipment.options).filter(option => option.value);
         const updateHeadPlate = () => {
-            document.getElementById('HeadPlate').value = equipment.selectedOptions[0]?.dataset.plate ?? '';
+            const option = equipment.selectedOptions[0];
+            document.getElementById('HeadPlate').value = (company.value === 'HOLCIM'
+                ? option?.dataset.holcimPlate : option?.dataset.plate) ?? '';
         };
         const filterEquipment = (keepSelection = false) => {
             const selected = keepSelection ? equipment.value : '';

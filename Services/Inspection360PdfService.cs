@@ -35,7 +35,7 @@ public static class Inspection360PdfService
                     foreach (var field in new[]
                     {
                         ("Empresa", input.Company), ("Sitio", string.IsNullOrWhiteSpace(input.Site) ? record.Site : input.Site),
-                        ("Equipo", input.EquipmentCode), ("Placa de cabezal", input.HeadPlate),
+                        ("Equipo", input.EquipmentCode), ("Placa de cabezal", Inspection360Catalog.ResolveHeadPlate(input.Company, input.EquipmentCode, input.HeadPlate)),
                         ("Placa de góndola", input.TrailerPlate), ("Conductor", input.DriverName),
                         ("Odómetro", input.Odometer?.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-NI"))),
                         ("Verifica el equipo", input.Inspector)

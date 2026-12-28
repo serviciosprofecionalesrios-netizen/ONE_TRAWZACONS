@@ -38,6 +38,7 @@ public partial class OperacionesController
             ViewData["Inspection360Record"] = record;
             var saved = JsonSerializer.Deserialize<Inspection360Input>(record.Inspection360Json);
             if (saved is null) return NotFound();
+            saved.HeadPlate = Inspection360Catalog.ResolveHeadPlate(saved.Company, saved.EquipmentCode, saved.HeadPlate);
             if (edit)
             {
                 ViewData["Inspection360Editing"] = true;
@@ -129,8 +130,8 @@ public partial class OperacionesController
             validCompany && (x.CompanyClassification == input.Company || x.CompanyClassification == "HOLCIM/EQUINOX"));
         if (equipment is null)
             ModelState.AddModelError(nameof(input.EquipmentCode), "Selecciona un equipo de la empresa elegida.");
-        // Always use the master's plate, including when a client submits a different value.
-        input.HeadPlate = equipment?.Plate ?? "";
+        // Use catalog data; HOLCIM's NM code includes a trade prefix that is not part of the plate.
+        input.HeadPlate = equipment is null ? "" : Inspection360Catalog.ResolveHeadPlate(input.Company, equipment.Name, equipment.Plate);
         ModelState.Remove(nameof(input.HeadPlate));
         if (string.IsNullOrWhiteSpace(input.HeadPlate))
             ModelState.AddModelError(nameof(input.HeadPlate), "El equipo seleccionado no tiene placa registrada en los maestros.");

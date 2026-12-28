@@ -80,7 +80,7 @@
                         <option value="">Selecciona un equipo</option>
                         @foreach (var equipment in Model.Masters.Where(x => x.Kind == "equipos").DistinctBy(x => new { x.Name, x.Plate, x.CompanyClassification }))
                         {
-                            <option value="@equipment.Name" data-plate="@equipment.Plate" data-company="@equipment.CompanyClassification">@equipment.Name</option>
+                            <option value="@equipment.Name" data-plate="@equipment.Plate" data-holcim-plate="@Inspection360Catalog.ResolveHeadPlate("HOLCIM", equipment.Name, equipment.Plate)" data-company="@equipment.CompanyClassification">@equipment.Name</option>
                         }
                     </select>
                 }

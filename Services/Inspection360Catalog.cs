@@ -1,6 +1,16 @@
 namespace ITServiceDeskApp.Services;
 public static class Inspection360Catalog
 {
+    public static string ResolveHeadPlate(string company, string equipmentCode, string? registeredPlate)
+    {
+        if (!string.Equals(company, "HOLCIM", StringComparison.OrdinalIgnoreCase)) return registeredPlate ?? "";
+        var plate = string.IsNullOrWhiteSpace(registeredPlate) ? equipmentCode.Trim() : registeredPlate.Trim();
+        if (plate.Length > 2 && plate.StartsWith("NM", StringComparison.OrdinalIgnoreCase) &&
+            plate[2..].All(char.IsAsciiDigit))
+            return plate[1..].ToUpperInvariant();
+        return registeredPlate?.Trim() ?? "";
+    }
+
     public static bool CanManage(System.Security.Claims.ClaimsPrincipal user) =>
         user.Identity?.IsAuthenticated == true &&
         (ITServiceDeskApp.Security.UserAccessProfiles.IsAdministrator(user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value) ||

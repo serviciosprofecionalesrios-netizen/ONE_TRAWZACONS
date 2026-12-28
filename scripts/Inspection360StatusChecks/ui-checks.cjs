@@ -6,6 +6,8 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 class Element {
     constructor(tag) { this.tag = tag; this.children = []; this.dataset = {}; this.listeners = {}; this.attributes = {}; this.checked = false; this.disabled = false; this.textContent = ''; const names = new Set(); this.classList = { toggle(name, enabled) { if(enabled) names.add(name); else names.delete(name); }, contains(name) { return names.has(name); } }; }
+    get options() { return this.children; }
+    get selectedOptions() { return this.children.filter(option => option.value === this.value); }
     append(...elements) { this.children.push(...elements); }
     replaceChildren(...elements) { this.children = elements; }
     setAttribute(key,value) { this.attributes[key] = value; }
@@ -13,16 +15,25 @@ class Element {
     fire(event) { for(const callback of this.listeners[event] || []) callback(); }
     click() { if(!this.disabled) this.fire('click'); }
 }
-function load({failed = [], passed, readOnly = false} = {}) {
+function load({failed = [], passed, readOnly = false, equipmentOptions = null, company = "HOLCIM"} = {}) {
     const elements = new Map();
     const get = id => { if(!elements.has(id)) elements.set(id,new Element('div')); return elements.get(id); };
     const regions = Array.from({length:10},(_,i)=>{const element=new Element('button');element.dataset.region=String(i+1);return element;});
     const unusual = new Element('div');unusual.dataset.inspectionItem='10-0';
     const data={zones:[5,4,4,10,9,8,11,8,6].map((count,i)=>({Id:i+1,Name:'Zona '+(i+1),Items:Array.from({length:count},(_,n)=>'Requisito '+n)})),failed,passed,readOnly};
     get('inspection360Data').textContent=JSON.stringify(data);
+    const equipment = equipmentOptions ? get('EquipmentCode') : null;
+    if (equipment) {
+        get('Company').value = company;
+        equipment.children = equipmentOptions.map(item => {
+            const option = new Element('option'); option.value = item.code;
+            option.dataset = { company:item.company, plate:item.plate, holcimPlate:item.holcimPlate }; return option;
+        });
+        equipment.value = equipmentOptions[0].code;
+    }
     function flatten(node){return [node,...node.children.flatMap(flatten)];}
     const all=()=>[...elements.values(),...regions,unusual].flatMap(flatten);
-    const document={getElementById:get,createElement:tag=>new Element(tag),querySelector:()=>null,querySelectorAll(selector){
+    const document={getElementById:get,createElement:tag=>new Element(tag),querySelector:selector=>selector === 'select#EquipmentCode' ? equipment : null,querySelectorAll(selector){
         if(selector==='input[data-evidence-preview]')return [];
         if(selector==='[data-region]')return regions;
         if(selector==='[data-region-count]')return [];
@@ -55,3 +66,16 @@ const saved=load({failed:['7-0'],passed:['7-1'],readOnly:true});saved.button('7-
 check('Read-only inspections restore both symbols and cannot change them',()=>{assert.equal(saved.button('7-0','bad').attributes['aria-pressed'],'true');assert.equal(saved.button('7-1','good').attributes['aria-pressed'],'true');assert(saved.buttons().every(button=>button.disabled));});
 ui.button('10-0','good').click();
 check('Unusual situations use the same mutually exclusive state controls',()=>assert(ui.posted().includes('PassedItems:10-0')));
+
+const plates=load({equipmentOptions:[
+    {code:'NM348793',company:'HOLCIM',plate:'',holcimPlate:'M348793'},
+    {code:'NM348797',company:'HOLCIM',plate:'',holcimPlate:'M348797'},
+    {code:'EQ-1',company:'EQUINOX',plate:'M123',holcimPlate:'M123'}
+]});
+check('Selecting HOLCIM equipment fills physical plate and keeps NM code',()=>{assert.equal(plates.get('HeadPlate').value,'M348793');assert.equal(plates.get('EquipmentCode').value,'NM348793');});
+plates.get('EquipmentCode').value='NM348797';plates.get('EquipmentCode').fire('change');
+check('Changing HOLCIM equipment updates its corresponding physical plate',()=>assert.equal(plates.get('HeadPlate').value,'M348797'));
+plates.get('Company').value='EQUINOX';plates.get('Company').fire('change');
+check('Changing company clears the previous HOLCIM plate',()=>assert.equal(plates.get('HeadPlate').value,''));
+plates.get('EquipmentCode').value='EQ-1';plates.get('EquipmentCode').fire('change');
+check('EQUINOX selection keeps its registered plate',()=>assert.equal(plates.get('HeadPlate').value,'M123'));

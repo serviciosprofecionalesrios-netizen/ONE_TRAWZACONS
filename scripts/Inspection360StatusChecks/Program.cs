@@ -52,6 +52,29 @@ var download=(FileContentResult)await Controller().DescargarInspeccion360(saved.
 Check(System.Text.Encoding.ASCII.GetString(download.FileContents,0,5)=="%PDF-","PDF with check marks generates successfully");
 var blank=(Inspection360Input)((ViewResult)await Controller().Inspeccion360((int?)null,default)).Model!;
 Check(blank.PassedItems.Count==0 && blank.FailedItems.Count==0,"New inspection starts with neither mark");
+
+// HOLCIM's trade prefix stays in the equipment code and is removed only from the head plate.
+foreach (var entry in JsonDocument.Parse(File.ReadAllText("Resources/HolcimMastersSeed.json")).RootElement.EnumerateArray().Where(x => x.GetProperty("Kind").GetString() == "equipos"))
+{
+    var code = entry.GetProperty("Name").GetString()!;
+    Check(Inspection360Catalog.ResolveHeadPlate("HOLCIM",code,null)==code[1..],"HOLCIM catalog plate: "+code);
+}
+Check(Inspection360Catalog.ResolveHeadPlate("HOLCIM","NM348793","NM348793")=="M348793", "Registered trade prefix is removed from the plate");
+Check(Inspection360Catalog.ResolveHeadPlate("HOLCIM","NM348793","M123456")=="M123456", "Explicit physical plate is preserved");
+Check(Inspection360Catalog.ResolveHeadPlate("EQUINOX","NM348793",null)=="" && Inspection360Catalog.ResolveHeadPlate("EQUINOX","NM348793","NM348793")=="NM348793", "EQUINOX is unchanged");
+Check(Inspection360Catalog.ResolveHeadPlate("HOLCIM","OTHER",null)=="", "Unrecognized equipment codes do not invent a plate");
+db.OperationalMasterRecords.Add(new(){Kind="equipos",Name="NM348793",Plate=null,RecordKey="equipos:NM348793",CompanyClassification="HOLCIM"});
+await db.SaveChangesAsync();
+var holcim=Valid();holcim.Company="HOLCIM";holcim.EquipmentCode="NM348793";holcim.HeadPlate="FORGED";
+Check(await Controller().Inspeccion360(holcim,default) is RedirectToActionResult,"HOLCIM inspection saves with derived physical plate");
+var holcimRecord=db.HsInspections.Single(x=>x.EquipmentCode=="NM348793");
+var holcimStored=JsonSerializer.Deserialize<Inspection360Input>(holcimRecord.Inspection360Json!)!;
+Check(holcimStored.EquipmentCode=="NM348793" && holcimStored.HeadPlate=="M348793","Save preserves equipment NM code and corrects plate regardless of submitted value");
+Check(db.OperationalMasterRecords.Single(x=>x.Name=="NM348793").Plate==null,"Inspection does not rewrite the equipment master");
+holcimStored.HeadPlate="NM348793";holcimRecord.Inspection360Json=JsonSerializer.Serialize(holcimStored);await db.SaveChangesAsync();
+var legacyHolcim=(Inspection360Input)((ViewResult)await Controller().Inspeccion360(holcimRecord.Id,default)).Model!;
+Check(legacyHolcim.HeadPlate=="M348793" && legacyHolcim.EquipmentCode=="NM348793","Legacy inspection displays corrected plate and original equipment code");
+Check(await Controller().DescargarInspeccion360(holcimRecord.Id,default) is FileContentResult {ContentType:"application/pdf"},"Legacy HOLCIM PDF generates with corrected plate");
 sealed class TestEnvironment:IWebHostEnvironment {
     public string ContentRootPath{get;set;}=Path.Combine(Path.GetTempPath(),"inspection-status-checks");
     public string WebRootPath{get;set;}="";public string ApplicationName{get;set;}="Checks";public string EnvironmentName{get;set;}="Testing";
