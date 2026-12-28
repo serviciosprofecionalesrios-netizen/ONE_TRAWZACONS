@@ -595,16 +595,24 @@ namespace ITServiceDeskApp.Controllers
             return RedirectToAction(nameof(SeguimientoDiesel), new { range, from, to, month });
         }
 
-        public IActionResult Dashboard()
+        public IActionResult Dashboard(string? range = null, string? from = null, string? to = null, string? month = null)
         {
-            var seguimientoPersistido = _operacionesSeguimientoStore.Get();
-            if (seguimientoPersistido is not null)
-            {
-                return View(BuildDashboardModelFromSeguimiento(seguimientoPersistido));
-            }
+            var seguimiento = _operacionesSeguimientoStore.Get() ?? CreateSampleToneladasModel();
+            return View(BuildFilteredDashboardModel(seguimiento, range, from, to, month));
+        }
 
-            var sampleSeguimiento = CreateSampleToneladasModel();
-            return View(BuildDashboardModelFromSeguimiento(sampleSeguimiento));
+        private OperacionesDashboardViewModel BuildFilteredDashboardModel(
+            SeguimientoToneladasViewModel seguimiento, string? range, string? from, string? to, string? month)
+        {
+            var cutoff = seguimiento.FechaOperativa
+                ?? seguimiento.Rows.Where(r => r.FechaEvento.HasValue).Select(r => r.FechaEvento!.Value.Date).DefaultIfEmpty(DateTime.Today).Max();
+            var period = DieselPeriod.Resolve(cutoff, range, from, to, month);
+            var model = BuildDashboardModelFromSeguimiento(seguimiento, period);
+            model.Periodo = period.Key;
+            model.PeriodoLabel = period.Label;
+            model.Desde = period.From;
+            model.Hasta = period.To;
+            return model;
         }
 
         public IActionResult Reportes(
@@ -1902,10 +1910,10 @@ namespace ITServiceDeskApp.Controllers
         }
 
         [HttpGet]
-        public IActionResult ExportDashboardPdf()
+        public IActionResult ExportDashboardPdf(string? range = null, string? from = null, string? to = null, string? month = null)
         {
             var seguimiento = _operacionesSeguimientoStore.Get() ?? CreateSampleToneladasModel();
-            var model = BuildDashboardModelFromSeguimiento(seguimiento);
+            var model = BuildFilteredDashboardModel(seguimiento, range, from, to, month);
             var bytes = OperacionesDashboardPdfReportService.GenerateDashboardPdf(model, _environment.WebRootPath);
             var fileName = $"DashboardOperaciones_{DateTime.Now:yyyyMMdd_HHmm}.pdf";
 
@@ -5346,7 +5354,7 @@ namespace ITServiceDeskApp.Controllers
             return $"{monthName} {monthStart.Year}";
         }
 
-        private OperacionesDashboardViewModel BuildDashboardModelFromSeguimiento(SeguimientoToneladasViewModel seguimiento)
+        private OperacionesDashboardViewModel BuildDashboardModelFromSeguimiento(SeguimientoToneladasViewModel seguimiento, DieselPeriod? period = null)
         {
             var rowsConFecha = seguimiento.Rows
                 .Where(r => r.FechaEvento.HasValue)
@@ -5356,13 +5364,22 @@ namespace ITServiceDeskApp.Controllers
                 ?? (rowsConFecha.Any()
                     ? rowsConFecha.Max(r => r.FechaEvento!.Value.Date)
                     : DateTime.Now.Date);
+            if (period is not null)
+            {
+                // Keep the current operational cutoff inside the selected month; historical periods end at their upper bound.
+                fechaCorte = period.Key == "mes" && fechaCorte.Date >= period.From && fechaCorte.Date <= period.To
+                    ? fechaCorte.Date
+                    : period.To;
+            }
             var metaObjetivo = ResolveMetaObjetivo(fechaCorte);
 
             var rowsMes = rowsConFecha
-                .Where(r => r.FechaEvento!.Value.Year == fechaCorte.Year && r.FechaEvento.Value.Month == fechaCorte.Month)
+                .Where(r => period is not null
+                    ? r.FechaEvento!.Value.Date >= period.From && r.FechaEvento.Value.Date <= period.To
+                    : r.FechaEvento!.Value.Year == fechaCorte.Year && r.FechaEvento.Value.Month == fechaCorte.Month)
                 .ToList();
 
-            if (!rowsMes.Any())
+            if (period is null && !rowsMes.Any())
             {
                 rowsMes = seguimiento.Rows.ToList();
             }
@@ -5448,7 +5465,7 @@ namespace ITServiceDeskApp.Controllers
                 .ToList();
 
             var hoy = DateTime.Today;
-            var fechaLimiteComparativo = fechaCorte.Year == hoy.Year && fechaCorte < hoy
+            var fechaLimiteComparativo = period is null && fechaCorte.Year == hoy.Year && fechaCorte < hoy
                 ? hoy
                 : fechaCorte;
             var cantidadMesesComparativo = Math.Clamp(fechaLimiteComparativo.Month, 1, 12);
@@ -5621,7 +5638,8 @@ namespace ITServiceDeskApp.Controllers
                 .ToList();
 
             var toneladasFinalizadasMes = Math.Round(
-                rowsMesTriton
+                rowsConFecha.Where(r => IsSitioTriton(r) && r.FechaEvento!.Value.Year == fechaCorte.Year &&
+                    r.FechaEvento.Value.Month == fechaCorte.Month && r.FechaEvento.Value.Date <= fechaCorte)
                     .Where(r => string.Equals(MapEstadoCategoria(r.Estado), "FINALIZADO", StringComparison.Ordinal))
                     .Sum(x => x.Toneladas),
                 1);

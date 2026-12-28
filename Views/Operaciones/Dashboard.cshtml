@@ -27,6 +27,11 @@
 }
 
 <style>
+    .dashboard-period { padding: .75rem; border: 1px solid #dbe3ef; border-radius: 12px; background: #f8fbff; }
+    .dashboard-quick-filters { display: flex; flex-wrap: wrap; gap: .15rem; padding: .2rem; border: 1px solid #cbdcf6; border-radius: 20px; background: white; }
+    .dashboard-quick { border: 0; background: transparent; color: #164078; border-radius: 16px; padding: .35rem .65rem; font-size: .78rem; }
+    .dashboard-quick.active { background: #1d4ed8; color: white; box-shadow: 0 2px 6px #bfdbfe; }
+    .dashboard-quick:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .ops-dash-shell {
         background: #ffffff;
         border: 1px solid #dbe3ef;
@@ -400,6 +405,29 @@
         </div>
     </div>
 
+    <form asp-action="Dashboard" method="get" class="dashboard-period mb-2 no-export">
+        <div class="d-flex flex-wrap align-items-end gap-2">
+            <div><label for="dashboardFrom" class="form-label small">Desde</label><input id="dashboardFrom" name="from" type="date" class="form-control form-control-sm" value="@(Model.Desde?.ToString("yyyy-MM-dd"))" /></div>
+            <div><label for="dashboardTo" class="form-label small">Hasta</label><input id="dashboardTo" name="to" type="date" class="form-control form-control-sm" value="@(Model.Hasta?.ToString("yyyy-MM-dd"))" /></div>
+            <button name="range" value="custom" class="btn btn-outline-primary btn-sm">Aplicar rango</button>
+            <a asp-action="Dashboard" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+            <div><label for="dashboardMonth" class="form-label small">Mes a consultar</label><input id="dashboardMonth" name="month" type="month" class="form-control form-control-sm" value="@(Model.Desde?.ToString("yyyy-MM"))" /></div>
+            <div class="dashboard-quick-filters ms-auto" role="group" aria-label="Período del dashboard">
+                @foreach (var option in new[] { ("hoy", "Hoy"), ("ayer", "Ayer"), ("semana", "Semana"), ("mes", "Mes"), ("equinox", "Corte Equinox"), ("custom", "Rango") })
+                {
+                    <button type="submit" name="range" value="@option.Item1" class="dashboard-quick @(Model.Periodo == option.Item1 ? "active" : "")" aria-pressed="@(Model.Periodo == option.Item1 ? "true" : "false")">@option.Item2</button>
+                }
+            </div>
+        </div>
+    </form>
+    <div class="small text-muted mb-2" aria-live="polite">Período activo: <strong>@Model.PeriodoLabel</strong> | @(Model.Desde?.ToString("dd/MM/yyyy")) — @(Model.Hasta?.ToString("dd/MM/yyyy"))</div>
+
+    <div class="small text-muted mb-3">Indicadores diarios: @Model.FechaCorteOperativo.ToString("dd/MM/yyyy"). Comparativos históricos y proyección mensual: contexto al corte seleccionado.</div>
+    @if (!Model.ConductoresMes.Any() && !Model.EquiposMes.Any())
+    {
+        <div class="alert alert-info mb-3" role="status">No hay registros en el período seleccionado. Prueba otro mes o rango.</div>
+    }
+
     @if (Model.IsFromUpload)
     {
         <div class="alert alert-success mb-3" role="alert">
@@ -420,14 +448,14 @@
     <div class="row g-3 mb-3">
         <div class="col-xl-2 col-md-4 col-6">
             <div class="ops-kpi p-3">
-                <div class="label">Tn/H de Hoy</div>
+                <div class="label">Toneladas al corte</div>
                 <div class="value">@Model.ToneladasDescargadasDia.ToString("N1", CultureInfo.CurrentCulture)</div>
                 <div class="sub">Cumplimiento: @Model.CumplimientoPlanPorcentaje%</div>
             </div>
         </div>
         <div class="col-xl-2 col-md-4 col-6">
             <div class="ops-kpi p-3">
-                <div class="label">Descargadas dia TRITON</div>
+                <div class="label">Descargadas al corte TRITON</div>
                 <div class="value">@Model.ToneladasDescargadasDiaTriton.ToString("N1", CultureInfo.CurrentCulture)</div>
             </div>
         </div>
@@ -439,13 +467,13 @@
         </div>
         <div class="col-xl-2 col-md-4 col-6">
             <div class="ops-kpi p-3">
-                <div class="label">Toneladas mes</div>
+                <div class="label">Toneladas del período</div>
                 <div class="value">@Model.ToneladasMovilizadas.ToString("N1", CultureInfo.CurrentCulture)</div>
             </div>
         </div>
         <div class="col-xl-2 col-md-4 col-6">
             <div class="ops-kpi p-3">
-                <div class="label">Diesel mes</div>
+                <div class="label">Diésel del período</div>
                 <div class="value">@Model.DieselConsumidoGalones.ToString("N0", CultureInfo.CurrentCulture)</div>
                 <div class="sub">@Model.DieselConsumidoLitros.ToString("N0", CultureInfo.CurrentCulture) L</div>
             </div>
@@ -477,7 +505,7 @@
                             <div class="value">@Model.EquiposEnRutaDia</div>
                         </div>
                         <div class="ops-quick-item">
-                            <div class="label">Brecha meta hoy</div>
+                            <div class="label">Brecha meta al corte</div>
                             <div class="value">@(Model.BrechaMetaToneladas > 0 ? $"{Model.BrechaMetaToneladas.ToString("N1", CultureInfo.CurrentCulture)} Tn" : "Meta cubierta")</div>
                         </div>
                         <div class="ops-quick-item">
@@ -490,7 +518,7 @@
         </div>
         <div class="col-xl-4">
             <div class="ops-card h-100">
-                <div class="ops-card__header">Eficiencia de Consumo (Mes)</div>
+                <div class="ops-card__header">Eficiencia de Consumo (Período)</div>
                 <div class="ops-card__body">
                     <div class="ops-quick-grid">
                         <div class="ops-quick-item">
@@ -502,11 +530,11 @@
                             <div class="value">@Model.LitrosPorToneladaMes.ToString("N3", CultureInfo.CurrentCulture)</div>
                         </div>
                         <div class="ops-quick-item">
-                            <div class="label">Toneladas mes</div>
+                            <div class="label">Toneladas del período</div>
                             <div class="value">@Model.ToneladasMovilizadas.ToString("N1", CultureInfo.CurrentCulture)</div>
                         </div>
                         <div class="ops-quick-item">
-                            <div class="label">Diesel mes (gal)</div>
+                            <div class="label">Diésel del período (gal)</div>
                             <div class="value">@Model.DieselConsumidoGalones.ToString("N0", CultureInfo.CurrentCulture)</div>
                         </div>
                     </div>
@@ -531,7 +559,7 @@
     <div class="row g-3 mb-3">
         <div class="col-xl-6">
             <div class="ops-card h-100">
-                <div class="ops-card__header">Cumplimiento por turno (hoy)</div>
+                <div class="ops-card__header">Cumplimiento por turno (al corte)</div>
                 <div class="ops-card__body">
                     @if (Model.CumplimientoPorTurno.Any())
                     {
@@ -646,7 +674,7 @@
     <div class="row g-3 mb-3 layout-row row-tables pdf-keep-together">
         <div class="col-lg-6">
             <div class="ops-card">
-                <div class="ops-card__header">Conductores por Toneladas (Mes) - Top 10 resaltado</div>
+                <div class="ops-card__header">Conductores por Toneladas (Período) - Top 10 resaltado</div>
                 <div class="ops-card__body table-responsive">
                     <table class="table table-sm rank-table mb-0">
                         <thead>
@@ -671,7 +699,7 @@
                             }
                             else
                             {
-                                <tr><td colspan="3" class="text-center text-muted">Sin datos de conductores del mes.</td></tr>
+                                <tr><td colspan="3" class="text-center text-muted">Sin datos de conductores del período.</td></tr>
                             }
                         </tbody>
                     </table>
@@ -680,7 +708,7 @@
         </div>
         <div class="col-lg-6">
             <div class="ops-card">
-                <div class="ops-card__header">Equipos por Toneladas (Mes) - Top 10 resaltado</div>
+                <div class="ops-card__header">Equipos por Toneladas (Período) - Top 10 resaltado</div>
                 <div class="ops-card__body table-responsive">
                     <table class="table table-sm rank-table mb-0">
                         <thead>
@@ -705,7 +733,7 @@
                             }
                             else
                             {
-                                <tr><td colspan="3" class="text-center text-muted">Sin datos de equipos del mes.</td></tr>
+                                <tr><td colspan="3" class="text-center text-muted">Sin datos de equipos del período.</td></tr>
                             }
                         </tbody>
                     </table>

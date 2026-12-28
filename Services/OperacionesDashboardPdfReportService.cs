@@ -58,6 +58,10 @@ namespace ITServiceDeskApp.Services
                             .FontSize(12)
                             .SemiBold()
                             .FontColor(Colors.Grey.Darken3);
+                        if (model.Desde.HasValue)
+                        {
+                            column.Item().Text($"Período: {model.PeriodoLabel} | {model.Desde:dd/MM/yyyy} - {model.Hasta:dd/MM/yyyy}").FontSize(9);
+                        }
                         column.Item().PaddingTop(2).Text($"Fuente: {model.SourceFileName ?? "Seguimiento de toneladas"}")
                             .FontSize(9)
                             .FontColor(Colors.Grey.Darken2);

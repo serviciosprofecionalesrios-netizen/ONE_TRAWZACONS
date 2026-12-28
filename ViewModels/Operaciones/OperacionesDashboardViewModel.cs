@@ -2,6 +2,10 @@ namespace ITServiceDeskApp.ViewModels.Operaciones
 {
     public sealed class OperacionesDashboardViewModel
     {
+        public string Periodo { get; set; } = "mes";
+        public string PeriodoLabel { get; set; } = "Mes";
+        public DateTime? Desde { get; set; }
+        public DateTime? Hasta { get; set; }
         public int DespachosDelDia { get; set; }
         public decimal ToneladasMovilizadas { get; set; }
         public decimal DieselConsumidoGalones { get; set; }
