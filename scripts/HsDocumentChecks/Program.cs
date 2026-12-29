@@ -104,7 +104,9 @@ if(args.Contains("--http")){
  try{
   using var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){BaseAddress=new Uri(app.Urls.Single())};
   var missing=new HsDocument{Code="HTTP",Title="Reporte ambiental HTTP",FilePath="/uploads/hs/documents/old-http.docx"};db.Add(missing);await db.SaveChangesAsync();
-  var html=await client.GetStringAsync("/Hs/DocumentView/"+missing.Id);
+  var viewOnly=await client.GetStringAsync("/Hs/DocumentView/"+missing.Id);
+  Check(!viewOnly.Contains("id=\"hsDocumentUploadForm\""),"Ver opens reading view without upload form");
+  var html=await client.GetStringAsync("/Hs/DocumentView/"+missing.Id+"?upload=true");
   var formMatch=Regex.Match(html,"<form[^>]*action=\"(?<action>[^\"]*DocumentUpload[^\"]*)\"[^>]*>(?<body>.*?)</form>",RegexOptions.Singleline);
   Check(formMatch.Success,"Real Razor page renders multipart upload form with document id");
   var token=Regex.Match(formMatch.Groups["body"].Value,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
@@ -116,6 +118,9 @@ if(args.Contains("--http")){
   Check(response.StatusCode==HttpStatusCode.Redirect,"Real browser-style multipart submission passes binding and antiforgery");
   var after=await client.GetStringAsync(response.Headers.Location);
   Check(after.Contains("Celda de tabla") && !after.Contains("El archivo original no está disponible"),"Real redirect and separate request display document preview after upload");
+  Check(!after.Contains("id=\"hsDocumentUploadForm\""),"Saved preview opens independently from upload controls");
+  var documentList=await client.GetStringAsync("/Hs/Documents");
+  Check(documentList.Contains("upload=true") && documentList.Contains(">Subir</a>") && documentList.Contains(">Ver</a>"),"Document list offers separate adjacent Subir and Ver buttons");
   using var ajaxBody=new MultipartFormDataContent();
   ajaxBody.Add(new StringContent(WebUtility.HtmlDecode(token)),"__RequestVerificationToken");
   ajaxBody.Add(new ByteArrayContent(bytes),"file","Notificación Ambiental.docx");

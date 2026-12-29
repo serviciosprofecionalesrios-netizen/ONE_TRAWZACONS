@@ -1,7 +1,10 @@
 @model List<ITServiceDeskApp.Models.HsDocument>
+@using ITServiceDeskApp.Security
 
 @{
     ViewData["Title"] = "Documentos H&S";
+    var profile = UserAccessProfiles.Resolve(User);
+    var canUpload = profile != UserAccessProfiles.OperationsHsReadOnly && profile != UserAccessProfiles.OperationsHsReporter;
 }
 
 <div class="container-fluid mt-3">
@@ -23,7 +26,13 @@
                 <td>@item.Site</td>
                 <td>@(item.ReviewDateUtc?.ToLocalTime().ToString("dd/MM/yyyy") ?? "N/A")</td>
                 <td><span class="badge @(item.Status == "Vigente" ? "text-bg-success" : item.Status == "Obsoleto" ? "text-bg-danger" : "text-bg-warning")">@item.Status</span></td>
-                <td><a asp-action="DocumentView" asp-route-id="@item.Id">@(!string.IsNullOrWhiteSpace(item.FilePath) || !string.IsNullOrWhiteSpace(item.FileName) ? "Ver" : "Adjuntar archivo")</a></td>
+                <td><div class="d-flex gap-2 flex-nowrap">
+                    @if (canUpload)
+                    {
+                        <a asp-action="DocumentView" asp-route-id="@item.Id" asp-route-upload="true" class="btn btn-sm btn-outline-primary">Subir</a>
+                    }
+                    <a asp-action="DocumentView" asp-route-id="@item.Id" class="btn btn-sm btn-primary">Ver</a>
+                </div></td>
             </tr>
         }
         </tbody>

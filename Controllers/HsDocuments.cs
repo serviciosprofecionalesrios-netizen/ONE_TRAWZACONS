@@ -9,11 +9,13 @@ namespace ITServiceDeskApp.Controllers;
 public partial class HsController
 {
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> DocumentView(int id)
+    public async Task<IActionResult> DocumentView(int id, bool upload = false)
     {
         var document = await _context.HsDocuments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id);
         if (document is null) return NotFound();
-        return View(await BuildDocumentViewer(document));
+        var viewer = await BuildDocumentViewer(document);
+        viewer.UploadMode = upload;
+        return View(viewer);
     }
 
     private async Task<HsDocumentViewer> BuildDocumentViewer(HsDocument document)

@@ -18,6 +18,14 @@
         <div><h2>@Model.Title</h2><div id="hsDocumentName">@Model.FileName</div></div>
         <div class="d-flex gap-2 align-items-center">
             <a asp-action="Documents" class="btn btn-light">Volver a documentos</a>
+            @if (canUpload && !Model.UploadMode)
+            {
+                <a asp-action="DocumentView" asp-route-id="@Model.Id" asp-route-upload="true" class="btn btn-light">Subir</a>
+            }
+            @if (Model.UploadMode)
+            {
+                <a asp-action="DocumentView" asp-route-id="@Model.Id" class="btn btn-light">Ver archivo guardado</a>
+            }
             <a id="hsDocumentDownload" asp-action="DocumentFile" asp-route-id="@Model.Id" asp-route-download="true" class="btn btn-light" hidden="@(!Model.Available)">Descargar original</a>
         </div>
     </div>
@@ -27,7 +35,7 @@
     <div id="hsDocumentPreviewRegion" aria-live="polite">
     @if (!Model.Available)
     {
-        <div class="alert alert-warning" role="alert">El archivo original no está disponible. Vuelve a adjuntarlo a este documento para poder verlo. Los datos del registro se conservan.</div>
+        <div class="alert alert-warning" role="alert">No hay un archivo guardado disponible para este documento. Usa el botón Subir para adjuntarlo. Los datos del registro se conservan.</div>
     }
     else if (Model.Inline)
     {
@@ -43,9 +51,9 @@
         <div class="alert alert-info">@(Model.PreviewMessage ?? "Este formato no admite vista previa. Usa Descargar original para abrirlo.")</div>
     }
     </div>
-    @if (canUpload)
+    @if (canUpload && Model.UploadMode)
     {
-        <details id="hsDocumentUploadPanel" class="card p-3 mt-3" open="@(!Model.Available)">
+        <details id="hsDocumentUploadPanel" class="card p-3 mt-3" open>
             <summary id="hsDocumentUploadLabel">@(Model.Available ? "Reemplazar archivo" : "Adjuntar archivo original")</summary>
             <p class="small text-muted mt-2">Al seleccionar el archivo, se guarda y se muestra su vista previa automáticamente.</p>
             <form id="hsDocumentUploadForm" asp-action="DocumentUpload" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="mt-3">
