@@ -741,6 +741,10 @@ namespace ITServiceDeskApp.Migrations.Postgres
                     b.Property<DateTime>("EffectiveDateUtc")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<byte[]>("FileContent").HasColumnType("bytea");
+
+                    b.Property<string>("FileName").HasMaxLength(255).HasColumnType("character varying(255)");
+
                     b.Property<string>("FilePath")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");

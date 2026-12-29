@@ -23,7 +23,7 @@
                 <div class="col-md-3"><label asp-for="Status" class="form-label fw-semibold"></label><select asp-for="Status" asp-items="statuses" class="form-select"></select></div>
                 <div class="col-md-4"><label asp-for="EffectiveDate" class="form-label fw-semibold"></label><input asp-for="EffectiveDate" type="date" class="form-control" /></div>
                 <div class="col-md-4"><label asp-for="ReviewDate" class="form-label fw-semibold"></label><input asp-for="ReviewDate" type="date" class="form-control" /></div>
-                <div class="col-md-4"><label asp-for="DocumentFile" class="form-label fw-semibold"></label><input asp-for="DocumentFile" type="file" class="form-control" /></div>
+                <div class="col-md-4"><label asp-for="DocumentFile" class="form-label fw-semibold"></label><input asp-for="DocumentFile" type="file" class="form-control" /><span asp-validation-for="DocumentFile" class="text-danger"></span><div class="form-text">Máximo 10 MB. Puedes ver Word (.docx), Excel (.xlsx), PDF e imágenes desde Documentos.</div></div>
             </div>
             <div class="d-flex justify-content-end gap-2 mt-4"><a asp-action="Documents" class="btn btn-outline-secondary">Cancelar</a><button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Guardar</button></div>
         </form>

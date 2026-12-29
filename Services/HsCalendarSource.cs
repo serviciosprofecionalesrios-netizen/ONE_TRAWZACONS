@@ -25,7 +25,7 @@ public sealed class HsCalendarSource(IServiceProvider services, HsAlertInbox inb
         }
         var result = Project(_documents, today);
         var context = services.GetRequiredService<ApplicationDbContext>();
-        AddRegisteredExpiries(result, context.HsTrainingRecords.AsNoTracking().ToList(), context.HsDocuments.AsNoTracking().ToList(), today);
+        AddRegisteredExpiries(result, context.HsTrainingRecords.AsNoTracking().ToList(), context.HsDocuments.AsNoTracking().Select(x => new HsDocument { Id=x.Id, Code=x.Code, Title=x.Title, Site=x.Site, Status=x.Status, ReviewDateUtc=x.ReviewDateUtc, EffectiveDateUtc=x.EffectiveDateUtc, CreatedAtUtc=x.CreatedAtUtc }).ToList(), today);
         inbox.Replace(result.Alerts);
         return result;
     }

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ITServiceDeskApp.Data;
 using ITServiceDeskApp.Models;
+using ITServiceDeskApp.Services;
 using ITServiceDeskApp.ViewModels.Hs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -98,6 +99,7 @@ namespace ITServiceDeskApp.Controllers
                 .ToListAsync();
             var documents = await _context.HsDocuments
                 .AsNoTracking()
+                .Select(x => new HsDocument { Id=x.Id, Code=x.Code, Title=x.Title, Site=x.Site, Status=x.Status, ReviewDateUtc=x.ReviewDateUtc, EffectiveDateUtc=x.EffectiveDateUtc, CreatedAtUtc=x.CreatedAtUtc })
                 .ToListAsync();
 
             var siteSummaries = incidents
@@ -770,7 +772,10 @@ namespace ITServiceDeskApp.Controllers
                 .OrderBy(x => x.Status != "Vigente")
                 .ThenBy(x => x.ReviewDateUtc)
                 .Take(300)
-                .ToListAsync());
+                .Select(x => new HsDocument {
+                    Id=x.Id, Title=x.Title, DocumentType=x.DocumentType, Code=x.Code, Version=x.Version,
+                    Site=x.Site, ReviewDateUtc=x.ReviewDateUtc, Status=x.Status, FilePath=x.FilePath, FileName=x.FileName
+                }).ToListAsync());
         }
 
         [HttpGet]
@@ -785,6 +790,8 @@ namespace ITServiceDeskApp.Controllers
         public async Task<IActionResult> DocumentCreate(HsDocumentEditViewModel model)
         {
             PopulateOptions();
+            if (model.DocumentFile is not null && (model.DocumentFile.Length == 0 || model.DocumentFile.Length > HsDocumentPreview.MaxFileBytes))
+                ModelState.AddModelError(nameof(model.DocumentFile), "Selecciona un archivo de hasta 10 MB.");
             if (!ModelState.IsValid)
             {
                 return View(model);
@@ -800,11 +807,11 @@ namespace ITServiceDeskApp.Controllers
                 EffectiveDateUtc = DateTime.SpecifyKind(model.EffectiveDate.Date, DateTimeKind.Utc),
                 ReviewDateUtc = model.ReviewDate.HasValue ? DateTime.SpecifyKind(model.ReviewDate.Value.Date, DateTimeKind.Utc) : null,
                 Status = model.Status.Trim(),
-                FilePath = await SaveEvidenceAsync(model.DocumentFile, null, "documents"),
                 CreatedBy = CurrentUserName(),
                 CreatedAtUtc = DateTime.UtcNow
             };
 
+            if (model.DocumentFile is not null) await SetDocumentContent(document, model.DocumentFile);
             _context.HsDocuments.Add(document);
             await _context.SaveChangesAsync();
             TempData["TicketsMessage"] = $"Documento {document.Code} guardado.";

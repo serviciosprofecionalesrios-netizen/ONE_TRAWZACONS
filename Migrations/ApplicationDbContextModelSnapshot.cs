@@ -741,6 +741,10 @@ namespace ITServiceDeskApp.Migrations
                     b.Property<DateTime>("EffectiveDateUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("FileContent").HasColumnType("varbinary(max)");
+
+                    b.Property<string>("FileName").HasMaxLength(255).HasColumnType("nvarchar(255)");
+
                     b.Property<string>("FilePath")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");

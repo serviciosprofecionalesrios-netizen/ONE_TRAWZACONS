@@ -35,6 +35,11 @@ namespace ITServiceDeskApp.Models
         [MaxLength(500)]
         public string? FilePath { get; set; }
 
+        public byte[]? FileContent { get; set; }
+
+        [MaxLength(255)]
+        public string? FileName { get; set; }
+
         [MaxLength(120)]
         public string CreatedBy { get; set; } = "Sistema";
 

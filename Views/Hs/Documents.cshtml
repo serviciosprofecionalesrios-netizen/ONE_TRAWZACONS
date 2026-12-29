@@ -23,7 +23,7 @@
                 <td>@item.Site</td>
                 <td>@(item.ReviewDateUtc?.ToLocalTime().ToString("dd/MM/yyyy") ?? "N/A")</td>
                 <td><span class="badge @(item.Status == "Vigente" ? "text-bg-success" : item.Status == "Obsoleto" ? "text-bg-danger" : "text-bg-warning")">@item.Status</span></td>
-                <td>@if (!string.IsNullOrWhiteSpace(item.FilePath)) { <a href="@item.FilePath" target="_blank">Ver</a> } else { <span class="text-muted">N/A</span> }</td>
+                <td><a asp-action="DocumentView" asp-route-id="@item.Id">@(!string.IsNullOrWhiteSpace(item.FilePath) || !string.IsNullOrWhiteSpace(item.FileName) ? "Ver" : "Adjuntar archivo")</a></td>
             </tr>
         }
         </tbody>
