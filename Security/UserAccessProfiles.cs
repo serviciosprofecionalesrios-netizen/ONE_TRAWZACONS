@@ -14,6 +14,19 @@ public static class UserAccessProfiles
     public const string OperationsHsReporter = "OperationsHsReporter";
     public const string OperationsHsEditor = "OperationsHsEditor";
 
+    public static bool HasAdditionalMaintenanceAccess(System.Security.Claims.ClaimsPrincipal user) =>
+        user.Identity?.IsAuthenticated == true &&
+        string.Equals(user.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value?.Trim(),
+            "leslieantonioespinoza@trawzacons.com", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsAdditionalMaintenanceRoute(string controller, string action) =>
+        controller.StartsWith("Maintenance", StringComparison.OrdinalIgnoreCase) ||
+        (controller.Equals("Calendar", StringComparison.OrdinalIgnoreCase) && action.Equals("Index", StringComparison.OrdinalIgnoreCase)) ||
+        (controller.Equals("Tickets", StringComparison.OrdinalIgnoreCase) && new[] {
+            "Index", "MaintenanceBoard", "GetMaintenanceMenuMetrics", "CreateMaintenance", "CreateMaintenanceDraft",
+            "CreateArticleOutput", "Details", "DownloadPdf", "Edit", "QuickTake", "QuickAssign", "QuickStatus"
+        }.Contains(action, StringComparer.OrdinalIgnoreCase));
+
     private static readonly HashSet<string> Administrators = new(StringComparer.OrdinalIgnoreCase)
     {
         "admin@trawzacons.com", "jzamora@trawzacons.com", "trawza12@hotmail.com", "ezamora@trawzacons.com"

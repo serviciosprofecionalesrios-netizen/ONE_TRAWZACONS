@@ -15,14 +15,16 @@
 </style>
 <div class="container-fluid mt-3">
     <div class="module-banner d-flex justify-content-between gap-3 flex-wrap mb-3">
-        <div><h2>@Model.Title</h2><div>@Model.FileName</div></div>
+        <div><h2>@Model.Title</h2><div id="hsDocumentName">@Model.FileName</div></div>
         <div class="d-flex gap-2 align-items-center">
             <a asp-action="Documents" class="btn btn-light">Volver a documentos</a>
-            @if (Model.Available) { <a asp-action="DocumentFile" asp-route-id="@Model.Id" asp-route-download="true" class="btn btn-light">Descargar original</a> }
+            <a id="hsDocumentDownload" asp-action="DocumentFile" asp-route-id="@Model.Id" asp-route-download="true" class="btn btn-light" hidden="@(!Model.Available)">Descargar original</a>
         </div>
     </div>
     @if (TempData["DocumentMessage"] is string message) { <div class="alert alert-success" role="status">@message</div> }
     @if (TempData["DocumentError"] is string error) { <div class="alert alert-danger" role="alert">@error</div> }
+    <div id="hsDocumentUploadStatus" role="status" aria-live="polite" class="alert" hidden></div>
+    <div id="hsDocumentPreviewRegion" aria-live="polite">
     @if (!Model.Available)
     {
         <div class="alert alert-warning" role="alert">El archivo original no está disponible. Vuelve a adjuntarlo a este documento para poder verlo. Los datos del registro se conservan.</div>
@@ -40,15 +42,20 @@
     {
         <div class="alert alert-info">@(Model.PreviewMessage ?? "Este formato no admite vista previa. Usa Descargar original para abrirlo.")</div>
     }
+    </div>
     @if (canUpload)
     {
-        <details class="card p-3 mt-3" open="@(!Model.Available)">
-            <summary>@(Model.Available ? "Reemplazar archivo" : "Adjuntar archivo original")</summary>
-            <form asp-action="DocumentUpload" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="mt-3">
+        <details id="hsDocumentUploadPanel" class="card p-3 mt-3" open="@(!Model.Available)">
+            <summary id="hsDocumentUploadLabel">@(Model.Available ? "Reemplazar archivo" : "Adjuntar archivo original")</summary>
+            <p class="small text-muted mt-2">Al seleccionar el archivo, se guarda y se muestra su vista previa automáticamente.</p>
+            <form id="hsDocumentUploadForm" asp-action="DocumentUpload" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="mt-3">
                 <label for="hsDocumentFile" class="form-label">Archivo (máximo 10 MB)</label>
                 <input id="hsDocumentFile" type="file" name="file" required class="form-control mb-2" />
-                <button type="submit" class="btn btn-primary">Guardar archivo</button>
+                <button type="submit" class="btn btn-primary">Guardar y ver documento</button>
             </form>
         </details>
     }
 </div>
+@section Scripts {
+    <script src="~/js/hs-document-viewer.js" asp-append-version="true"></script>
+}

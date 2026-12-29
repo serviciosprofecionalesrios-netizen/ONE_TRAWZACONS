@@ -28,6 +28,7 @@ builder.WebHost.ConfigureKestrel(options =>
 });
 
 builder.Services.AddScoped<AccessProfileAuthorizationFilter>();
+builder.Services.AddScoped<AdditionalMaintenanceScopeFilter>();
 builder.Services.AddScoped<AuditTrailFilter>();
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<SiteActivityRecorder>();
@@ -35,6 +36,7 @@ builder.Services.AddScoped<SiteActivityFilter>();
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.AddService<AccessProfileAuthorizationFilter>();
+    options.Filters.AddService<AdditionalMaintenanceScopeFilter>();
     options.Filters.AddService<AuditTrailFilter>();
     options.Filters.AddService<SiteActivityFilter>();
 });

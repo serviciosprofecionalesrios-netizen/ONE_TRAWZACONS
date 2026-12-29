@@ -811,7 +811,15 @@ namespace ITServiceDeskApp.Controllers
                 CreatedAtUtc = DateTime.UtcNow
             };
 
-            if (model.DocumentFile is not null) await SetDocumentContent(document, model.DocumentFile);
+            if (model.DocumentFile is not null)
+            {
+                try { await SetDocumentContent(document, model.DocumentFile); }
+                catch (InvalidDataException ex)
+                {
+                    ModelState.AddModelError(nameof(model.DocumentFile), ex.Message);
+                    return View(model);
+                }
+            }
             _context.HsDocuments.Add(document);
             await _context.SaveChangesAsync();
             TempData["TicketsMessage"] = $"Documento {document.Code} guardado.";

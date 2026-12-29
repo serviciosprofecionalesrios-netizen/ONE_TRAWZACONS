@@ -1,3 +1,12 @@
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.Html;
+using Microsoft.AspNetCore.Mvc.ViewComponents;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using System.IO.Compression;
 using System.Security.Claims;
 using System.Text;
@@ -80,8 +89,49 @@ using(var pg=new PostgresApplicationDbContext(new DbContextOptionsBuilder<Postgr
  var script=pg.GetService<IMigrator>().GenerateScript("20261211010000_Inspection360Postgres","20261228010000_HsDocumentContentPostgres");
  Check(script.Contains("bytea") && script.Contains("FileName"),"PostgreSQL migration generates compatible binary columns offline");
 }
+
+if(args.Contains("--http")){
+ var builder=WebApplication.CreateBuilder(new WebApplicationOptions { ApplicationName=typeof(HsController).Assembly.FullName,ContentRootPath=Path.GetFullPath("."),EnvironmentName="Development" });
+ builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+ builder.Services.AddAuthentication("QA").AddCookie("QA");builder.Services.AddAuthorization();
+ builder.Services.AddScoped<ApplicationDbContext>(_=>new ApplicationDbContext(options));
+ builder.Services.AddControllersWithViews().AddApplicationPart(typeof(HsController).Assembly);
+ builder.Services.AddTransient<IViewComponentHelper,EmptyNotifications>();
+ var app=builder.Build();app.UseRouting();app.UseAuthentication();
+ app.Use(async(ctx,next)=>{ctx.User=new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name,"Document QA"),new Claim(ClaimTypes.Email,"admin@trawzacons.com"),new Claim(ClaimTypes.Role,"Administrator")],"QA"));await next();});
+ app.UseAuthorization();app.MapControllerRoute("default","{controller=Hs}/{action=Documents}/{id?}");app.Urls.Add("http://127.0.0.1:0");
+ await app.StartAsync();
+ try{
+  using var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false}){BaseAddress=new Uri(app.Urls.Single())};
+  var missing=new HsDocument{Code="HTTP",Title="Reporte ambiental HTTP",FilePath="/uploads/hs/documents/old-http.docx"};db.Add(missing);await db.SaveChangesAsync();
+  var html=await client.GetStringAsync("/Hs/DocumentView/"+missing.Id);
+  var formMatch=Regex.Match(html,"<form[^>]*action=\"(?<action>[^\"]*DocumentUpload[^\"]*)\"[^>]*>(?<body>.*?)</form>",RegexOptions.Singleline);
+  Check(formMatch.Success,"Real Razor page renders multipart upload form with document id");
+  var token=Regex.Match(formMatch.Groups["body"].Value,"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value;
+  Check(token.Length>0,"Real form contains antiforgery token");
+  using var multipart=new MultipartFormDataContent();multipart.Add(new StringContent(WebUtility.HtmlDecode(token)),"__RequestVerificationToken");
+  var uploadBytes=new ByteArrayContent(bytes);uploadBytes.Headers.ContentType=new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+  multipart.Add(uploadBytes,"file","Incidente Ambiental.docx");
+  var response=await client.PostAsync(WebUtility.HtmlDecode(formMatch.Groups["action"].Value),multipart);
+  Check(response.StatusCode==HttpStatusCode.Redirect,"Real browser-style multipart submission passes binding and antiforgery");
+  var after=await client.GetStringAsync(response.Headers.Location);
+  Check(after.Contains("Celda de tabla") && !after.Contains("El archivo original no está disponible"),"Real redirect and separate request display document preview after upload");
+  using var ajaxBody=new MultipartFormDataContent();
+  ajaxBody.Add(new StringContent(WebUtility.HtmlDecode(token)),"__RequestVerificationToken");
+  ajaxBody.Add(new ByteArrayContent(bytes),"file","Notificación Ambiental.docx");
+  using var request=new HttpRequestMessage(HttpMethod.Post,WebUtility.HtmlDecode(formMatch.Groups["action"].Value)){Content=ajaxBody};
+  request.Headers.Add("X-Requested-With","XMLHttpRequest");
+  var ajaxResponse=await client.SendAsync(request);
+  using var result=System.Text.Json.JsonDocument.Parse(await ajaxResponse.Content.ReadAsStringAsync());
+  Check(ajaxResponse.IsSuccessStatusCode && result.RootElement.GetProperty("available").GetBoolean() && result.RootElement.GetProperty("previewHtml").GetString()!.Contains("Celda de tabla"),"Automatic multipart upload confirms persisted file and returns immediate preview");
+  var refreshed=await client.GetAsync("/Hs/DocumentView/"+missing.Id);
+  Check(refreshed.Headers.CacheControl?.NoStore==true && (await refreshed.Content.ReadAsStringAsync()).Contains("Celda de tabla"),"Fresh document page retains preview and prevents stale missing-file cache");
+ }finally{await app.StopAsync();await app.DisposeAsync();}
+}
 sealed class TempDataProvider:ITempDataProvider{public IDictionary<string,object> LoadTempData(HttpContext context)=>new Dictionary<string,object>();public void SaveTempData(HttpContext context,IDictionary<string,object> values){}}
 sealed class Env(string root):IWebHostEnvironment{
  public string ContentRootPath{get;set;}=root;public string WebRootPath{get;set;}=root;public string ApplicationName{get;set;}="Checks";public string EnvironmentName{get;set;}="Testing";
  public IFileProvider ContentRootFileProvider{get;set;}=new NullFileProvider();public IFileProvider WebRootFileProvider{get;set;}=new NullFileProvider();
 }
+
+sealed class EmptyNotifications:IViewComponentHelper {public Task<IHtmlContent> InvokeAsync(string name,object? arguments)=>Task.FromResult<IHtmlContent>(HtmlString.Empty);public Task<IHtmlContent> InvokeAsync(Type type,object? arguments)=>Task.FromResult<IHtmlContent>(HtmlString.Empty);}

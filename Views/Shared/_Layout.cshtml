@@ -1201,7 +1201,7 @@
     var showUsersMenu = (!hasManagedProfile || isConfiguredAdministrator) && (canSeeUsersMenu || canSeeCredentialsMenu);
     var showOperationsMenu = !hasManagedProfile || isConfiguredAdministrator ||
         accessProfile is UserAccessProfiles.OperationsHsReadOnly or UserAccessProfiles.OperationsEditor or UserAccessProfiles.OperationsHsReporter or UserAccessProfiles.OperationsHsEditor or UserAccessProfiles.SupervisorOperations;
-    var showMaintenanceMenu = !hasManagedProfile || isConfiguredAdministrator || accessProfile is UserAccessProfiles.InventoryMaintenance or UserAccessProfiles.MaintenanceEditor or UserAccessProfiles.PurchasingEditor;
+    var showMaintenanceMenu = !hasManagedProfile || isConfiguredAdministrator || UserAccessProfiles.HasAdditionalMaintenanceAccess(User) || accessProfile is UserAccessProfiles.InventoryMaintenance or UserAccessProfiles.MaintenanceEditor or UserAccessProfiles.PurchasingEditor;
     var showFinanceMenu = !hasManagedProfile || isConfiguredAdministrator;
     var showHsMenu = !hasManagedProfile || isConfiguredAdministrator ||
         accessProfile is UserAccessProfiles.OperationsHsReadOnly or UserAccessProfiles.OperationsHsReporter or UserAccessProfiles.OperationsHsEditor;
@@ -1836,7 +1836,7 @@
                                     </span>
                                 </button>
                             </li>
-                            @if (User.IsInRole("Administrator"))
+                            @if (User.IsInRole("Administrator") && !UserAccessProfiles.HasAdditionalMaintenanceAccess(User))
                             {
                                 <li class="js-mnt-item" data-mnt-group="gestion" data-mnt-subitem="tecnicos" data-search="nuevo tecnico taller mecanico electrico llantero contacto emergencia">
                                     <a class="dropdown-item op-menu-item js-mnt-fav-link @(mntTecnicosNuevoActive ? "is-active" : "")"

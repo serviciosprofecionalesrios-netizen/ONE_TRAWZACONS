@@ -63,6 +63,8 @@ public sealed class AccessProfileAuthorizationFilter : IAuthorizationFilter
 
         var isReadRequest = HttpMethods.IsGet(context.HttpContext.Request.Method) ||
                             HttpMethods.IsHead(context.HttpContext.Request.Method);
+        if (UserAccessProfiles.HasAdditionalMaintenanceAccess(user) &&
+            UserAccessProfiles.IsAdditionalMaintenanceRoute(controller, action)) return;
         if (controller.Equals("Operaciones", StringComparison.OrdinalIgnoreCase) &&
             (action.Equals("Inspeccion360", StringComparison.OrdinalIgnoreCase) ||
              (isReadRequest && new[] { "DescargarInspeccion360", "DashboardInspeccion360" }.Contains(action, StringComparer.OrdinalIgnoreCase))) &&
