@@ -43,6 +43,7 @@
                         {
                             <a class="btn btn-primary btn-sm" asp-controller="Tickets" asp-action="Edit" asp-route-id="@repair.Id"><i class="bi bi-pencil-square"></i> Editar y cambiar estado</a>
                         }
+                        <a class="btn btn-outline-danger btn-sm" asp-controller="Tickets" asp-action="DownloadPdf" asp-route-id="@repair.Id" asp-route-department="Mantenimiento" title="Descargar PDF con la información guardada actualmente"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF</a>
                         @if (!string.IsNullOrWhiteSpace(repair.ExitOrderPath))
                         {
                             <a class="btn btn-outline-success btn-sm" href="@repair.ExitOrderPath" target="_blank"><i class="bi bi-file-earmark-pdf"></i> Documento de entrega</a>

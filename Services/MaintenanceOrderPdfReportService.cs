@@ -44,6 +44,7 @@ namespace ITServiceDeskApp.Services
                 new("Numero de orden", orderNumber),
                 new("Fecha de creacion", createdLocal.ToString("dd/MM/yyyy HH:mm")),
                 new("Departamento", "Mantenimiento"),
+                new("Centro de costo", Safe(ticket.CostCenterCode) ?? "No especificado"),
                 new("Solicitante", Safe(ticket.RequestingUser) ?? "No especificado"),
                 new("Sitio / Ubicacion", Safe(ticket.Site) ?? "No especificado"),
                 new("Tenencia", Safe(ticket.Tenencia) ?? "No especificado"),
@@ -52,6 +53,7 @@ namespace ITServiceDeskApp.Services
                 new("Prioridad", priorityLabel),
                 new("Fecha compromiso (SLA)", slaLocal.ToString("dd/MM/yyyy HH:mm")),
                 new("Tecnico asignado", Safe(ticket.AssignedTechnician) ?? "Sin asignar"),
+                new("Categoria del tecnico", Safe(ticket.TechnicianCategory) ?? "No especificado"),
                 new("Estado", statusLabel),
                 new("Cumplimiento SLA", slaLabel)
             };
@@ -73,8 +75,10 @@ namespace ITServiceDeskApp.Services
                 new("Causa raiz detectada", Safe(ticket.RootCause) ?? "Sin detalle"),
                 new("Pruebas tecnicas realizadas", Safe(ticket.TechnicalTestsPerformed) ?? "Sin detalle"),
                 new("Se requirio repuesto", ticket.SparePartRequired ? "Si" : "No"),
+                new("Se compro repuesto", ticket.SparePartPurchased ? "Si" : "No"),
                 new("Detalle de repuesto", Safe(ticket.SparePartDetails) ?? "No aplica"),
                 new("Se realizo cambio de componente", ticket.ComponentChanged ? "Si" : "No"),
+                new("Componente cambiado", Safe(ticket.ChangedComponentName) ?? "Sin detalle"),
                 new("Usuario confirma solucion aplicada", ticket.UserConformityConfirmed ? "Si" : "No"),
                 new("Recomendaciones preventivas", Safe(ticket.PreventiveRecommendations) ?? "Sin recomendaciones"),
                 new("Observaciones", Safe(ticket.Observations) ?? "Sin observaciones")
